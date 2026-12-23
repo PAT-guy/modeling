@@ -2,14 +2,19 @@
 
 Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucune donnée envoyée.
 
-**[Ouvrir l'outil](https://htmlpreview.github.io/?https://github.com/PAT-guy/modeling/blob/main/index.html)** — puis *Données → Champ Exemple (44 puits)*.
+**[Ouvrir l'outil](https://htmlpreview.github.io/?https://github.com/PAT-guy/modeling/blob/main/index.html)** — puis choisis une des quatre scènes.
 
-![Vue 3D](docs/vue-3d.png)
+![Anticlinal pétrolier](docs/vue-3d.png)
+
+| Gisement de cuivre | Fossé d'effondrement | Nappe captive |
+|---|---|---|
+| ![Gisement](docs/gisement.png) | ![Fossé](docs/fosse.png) | ![Nappe](docs/nappe.png) |
 
 ## Ce qu'il fait
 
 - **Import** : CSV, Excel (`.xls`), LAS 2.0, collage depuis Excel, relevés de déviation
 - **Structure** : couches et couvertures, failles verticales à rejet variable, puits déviés et horizontaux, corps minéralisés (blocs ou isosurface)
+- **Coupe 3D** : bloc tranché à l'angle voulu, faces pleines et nom de chaque couche
 - **Interpolation** : 13 méthodes, dont IDW, krigeage ordinaire, krigeage bayésien empirique et RBF
 - **Analyse** : coupe entre puits, isobathes, corrélation de puits, volumes et fourchettes P90–P50–P10
 - **Export** : figure PNG, rapport, PDF, CSV, raster géoréférencé, Shapefile
@@ -18,7 +23,7 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 
 ## Limites
 
-- Les jeux de démonstration sont **synthétiques**.
+- Les jeux de démonstration sont **synthétiques** ; une grille de points « sismiques » y complète les puits.
 - Les couches sont interpolées indépendamment : elles peuvent se croiser là où les puits manquent.
 - Failles verticales uniquement, sans pendage.
 - Porosité et teneur sont des moyennes par couche ou par corps, pas un champ 3D.
