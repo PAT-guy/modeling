@@ -86,6 +86,13 @@ try{
   .ribbon-tab:hover{color:var(--paper);background:rgba(255,255,255,0.05);}
   .ribbon-tab.active{color:var(--core);background:rgba(232,163,61,.15);font-weight:600;}
   .ribbon-sep{display:none;}
+  .nav-search{width:100%;margin-bottom:10px;background:var(--ink);border:1px solid var(--line);color:var(--paper);
+    padding:7px 9px;border-radius:4px;font-size:12px;font-family:"SF Mono",monospace;}
+  .nav-search:focus{outline:none;border-color:var(--core);}
+  #navSearchResults.open{display:flex;}
+  body.present-mode .nav-rail, body.present-mode .nav-list, body.present-mode .sidebar, body.present-mode .contents-dock, body.present-mode header{display:none;}
+  body.present-mode #presentExit{display:block;}
+  #presentExit{display:none;position:fixed;top:10px;right:14px;z-index:60;}
 
   /* Deux colonnes : le panneau de contrôle défile sur lui-même, la vue 3D reste toujours
      visible et se redimensionne (voir onResize côté JS, déjà branché sur clientWidth/Height
@@ -390,9 +397,12 @@ try{
     </label>
     <button class="btn-ghost" onclick="toggleShortcutsPanel()" data-i18n="header.shortcuts" title="Raccourcis clavier disponibles">⌨️ Raccourcis</button>
     <button class="btn-ghost" id="prefsToggleBtn" onclick="togglePrefsPopover()" data-i18n="header.prefs" title="Thème, densité d'affichage, taille de police, langue">⚙️ Préférences</button>
+    <button class="btn-ghost" onclick="togglePresentMode()" data-i18n="header.present" title="Plein cadre : seule la vue 3D reste visible (Échap pour revenir)">🎤 Présentation</button>
     <button class="btn-ghost" id="ribbonSidebarToggle" onclick="toggleSidebar()" title="Basculer la barre latérale">↔</button>
   </div>
 </header>
+
+<button class="btn-ghost" id="presentExit" onclick="togglePresentMode(false)">✕ Quitter la présentation</button>
 
 <div id="prefsPopover">
   <div class="prefs-row">
@@ -442,6 +452,8 @@ try{
   <button class="ribbon-group-btn" data-group="aide">❓<span data-i18n="ribbon.help.short">Aide</span></button>
 </nav>
 <aside class="nav-list" id="navList">
+  <input id="navSearch" type="search" class="nav-search" placeholder="Rechercher un réglage…" data-i18n-placeholder="nav.search" aria-label="Rechercher un réglage">
+  <div id="navSearchResults" class="ribbon-dropdown"></div>
   <div class="ribbon-dropdown" data-group="import">
     <button class="ribbon-tab" data-target="panelDonnees">📁 <span data-i18n="tab.data">Données</span></button>
     <button class="ribbon-tab" data-target="panelColler">📋 <span data-i18n="tab.paste">Coller depuis Excel</span></button>
@@ -2698,6 +2710,8 @@ const I18N = { fr:{}, en:{
   'ribbon.export.name': 'Export',
   'ribbon.help.name': 'Glossary & help',
   'ribbon.help.short': 'Help',
+  'nav.search': 'Search a setting…',
+  'header.present': '🎤 Presentation',
   'tab.data': 'Data',
   'tab.paste': 'Paste from Excel',
   'tab.bounds': 'Reservoir tops/bases',
@@ -8830,7 +8844,7 @@ function computeOreBodyVoxels(ob){
   }
   if(cells.length===0) return null;
   const avgGrade = ore.reduce((s,t)=>s+(isFinite(t.phi)?t.phi:0),0) / ore.filter(t=>isFinite(t.phi)).length;
-  return {cells, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, count:cells.length};
+  return {cells, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, gradeStats: oreGradeStats(ore), count:cells.length};
 }
 
 // Même IDW 3D que computeOreBodyVoxels, mais évalué aux SOMMETS d'une grille régulière (pas aux
@@ -8911,7 +8925,7 @@ function computeOreBodyField(ob){
     }
   }
   const avgGrade = ore.reduce((s,t)=>s+(isFinite(t.phi)?t.phi:0),0) / ore.filter(t=>isFinite(t.phi)).length;
-  return {corners, nx, ny, nz, minX, minY, minV, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, count:insideCells};
+  return {corners, nx, ny, nz, minX, minY, minV, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, gradeStats: oreGradeStats(ore), count:insideCells};
 }
 
 function placeOreBodyInstances(ob){
@@ -9039,6 +9053,28 @@ window.deleteOreBody = function(id){
   renderOreBodyList();
   renderOreBodyStatsPanel();
 }
+// Moyenne/écart-type des teneurs des échantillons classés minéralisés, pour la fourchette
+// P90/P50/P10 du panneau de stats (voir oreMetalRange).
+function oreGradeStats(ore){
+  const g = ore.map(t=>t.phi).filter(isFinite);
+  if(g.length<2) return null;
+  const m = g.reduce((a,b)=>a+b,0)/g.length;
+  const sd = Math.sqrt(g.reduce((s,v)=>s+(v-m)*(v-m),0)/(g.length-1));
+  return {n:g.length, mean:m, sd};
+}
+// Incertitude sur la teneur moyenne UNIQUEMENT (erreur standard de la moyenne, tirage normal) :
+// ne couvre pas l'incertitude de forme du corps. Convention SPE/PRMS : P90 = bas, P10 = haut.
+function oreMetalRange(cache, nRuns){
+  nRuns = nRuns||400;
+  const s = cache.gradeStats; if(!s || !(s.mean>0)) return null;
+  const se = s.sd/Math.sqrt(s.n), r=[];
+  for(let i=0;i<nRuns;i++){
+    let u=0,v=0; while(u===0)u=Math.random(); while(v===0)v=Math.random();
+    r.push(Math.max(0.1*s.mean, s.mean + se*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v))/s.mean);
+  }
+  r.sort((a,b)=>a-b);
+  return {p90:r[Math.floor(nRuns*0.1)], p50:r[Math.floor(nRuns*0.5)], p10:r[Math.floor(nRuns*0.9)]};
+}
 function renderOreBodyList(){
   const el = document.getElementById('oreBodyList');
   if(!el) return;
@@ -9068,6 +9104,8 @@ function renderOreBodyStatsPanel(){
     const volume_m3 = cache.count * cache.cellSizeReal.x * cache.cellSizeReal.y * cache.cellSizeReal.v;
     const vp = {fluid:'ore', density:ob.density, el1Name:ob.el1Name, el1Unit:ob.el1Unit, price:ob.price};
     const vol = computeVolumetrics(volume_m3, cache.avgGrade, vp, null);
+    const rg = (vol && vol.metal_t!=null) ? oreMetalRange(cache) : null;
+    const rangeLine = rg ? `<div style="margin-top:4px;font-size:12px;"><b>${escapeHtml(ob.el1Name)} contenu</b> (P90–P50–P10) : ${formatVolume(vol.metal_t*rg.p90,'t')} – ${formatVolume(vol.metal_t*rg.p50,'t')} – ${formatVolume(vol.metal_t*rg.p10,'t')}${ob.price>0?` · valeur ${formatMoney(vol.metal_t*rg.p90*ob.price)} – ${formatMoney(vol.metal_t*rg.p10*ob.price)}`:''}<br><span style="color:var(--paper-dim);font-size:11px;">incertitude sur la teneur moyenne seulement (pas sur la forme du corps)</span></div>` : '';
     const valueLine = (vol && vol.metal_t!=null && ob.price>0) ? `<div style="margin-top:4px;font-size:12px;">💰 <b>Valeur estimée</b> ≈ ${formatMoney(vol.metal_t*ob.price)}</div>` : '';
     return `
       <div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;background:var(--ink);">
@@ -9080,6 +9118,7 @@ function renderOreBodyStatsPanel(){
         </div>
         ${vol ? `<div style="margin-top:6px;font-size:12px;"><b>Tonnage</b> : ${formatVolume(vol.tonnage_t,'t')}${vol.metal_t!=null?` · <b>${escapeHtml(ob.el1Name)} contenu</b> ≈ ${formatVolume(vol.metal_t,'t')}`:''}</div>` : ''}
         ${valueLine}
+        ${rangeLine}
       </div>`;
   }).join('');
 }
@@ -10444,12 +10483,12 @@ window.openPanelById = openPanelById;
 // (.ribbon-dropdown, même data-group) dans .nav-list -- une seule liste visible à la fois
 // (classe .open), en flux normal dans sa colonne plutôt qu'un menu flottant positionné en JS.
 function closeAllRibbonDropdowns(){
-  document.querySelectorAll('.ribbon-dropdown.open').forEach(d=> d.classList.remove('open'));
+  document.querySelectorAll('.ribbon-dropdown.open:not(#navSearchResults)').forEach(d=> d.classList.remove('open'));
 }
 function openRibbonGroup(groupName){
   closeAllRibbonDropdowns();
   const dropdown = document.querySelector(`.ribbon-dropdown[data-group="${groupName}"]`);
-  if(dropdown) dropdown.classList.add('open');
+  if(dropdown){ dropdown.classList.add('open'); if(navSearchInput.value){ navSearchInput.value=''; navSearchResults.classList.remove('open'); } }
 }
 document.querySelectorAll('.ribbon-group-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -10484,6 +10523,36 @@ function syncRibbonActiveTab(){
   // fermer), affiche celle de la catégorie active -- "import" par défaut à défaut de mieux.
   if(!document.querySelector('.ribbon-dropdown.open')) openRibbonGroup(fallbackGroup || 'import');
 }
+
+// Recherche de réglages : filtre tous les onglets de toutes les catégories (texte du libellé),
+// affiche les correspondances en liste plate ; un clic ouvre le panneau (et sa catégorie).
+const navSearchInput = document.getElementById('navSearch');
+const navSearchResults = document.getElementById('navSearchResults');
+function renderNavSearch(){
+  const q = navSearchInput.value.trim().toLowerCase();
+  navSearchResults.classList.remove('open');
+  navSearchResults.innerHTML = '';
+  if(!q){ syncRibbonActiveTab(); return; }
+  document.querySelectorAll('.ribbon-dropdown:not(#navSearchResults)').forEach(d=> d.classList.remove('open'));
+  const hits = Array.from(document.querySelectorAll('.ribbon-dropdown:not(#navSearchResults) .ribbon-tab'))
+    .filter(b=> b.textContent.toLowerCase().includes(q));
+  hits.forEach(b=>{
+    const r = document.createElement('button');
+    r.className = 'ribbon-tab'; r.innerHTML = b.innerHTML;
+    r.addEventListener('click', ()=>{ navSearchInput.value=''; renderNavSearch(); openPanelById(b.dataset.target); });
+    navSearchResults.appendChild(r);
+  });
+  if(hits.length===0) navSearchResults.innerHTML = '<div class="note" style="margin:4px 2px;">Aucun réglage trouvé.</div>';
+  navSearchResults.classList.add('open');
+}
+navSearchInput.addEventListener('input', renderNavSearch);
+navSearchInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ const f=navSearchResults.querySelector('.ribbon-tab'); if(f) f.click(); } });
+window.togglePresentMode = function(on){
+  const active = (on===undefined) ? !document.body.classList.contains('present-mode') : on;
+  document.body.classList.toggle('present-mode', active);
+  onResize();
+};
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.body.classList.contains('present-mode')) togglePresentMode(false); });
 document.querySelectorAll('.sidebar > details.panel').forEach(d=> d.addEventListener('toggle', syncRibbonActiveTab));
 syncRibbonActiveTab();
 
