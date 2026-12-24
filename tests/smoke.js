@@ -148,6 +148,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { n: Object.keys(wells).length, x: end.x, y: end.y, v: end.v, grade: o && formatGrade(o.cache.avgGrade, 'gt'), color: colorForLitho('Skarn'), html: document.querySelector('#sceneCard p').innerHTML.includes('Test &lt;b&gt;'), refused };
   }, given);
   check('forages reçus : position, teneur, couleur, texte neutralisé', got.n === 3 && Math.abs(got.x - 195) < 0.5 && Math.abs(got.y) < 0.5 && Math.abs(got.v - (300 - 190 * Math.sin(Math.PI / 3))) < 0.5 && got.grade === '4.0 g/t' && got.color === '#b0603a' && got.html && got.refused, got);
+  // Prochains forages : sur une surface connue, le plan doit réduire le doute annoncé, dans la zone, et mieux qu'au hasard.
+  const plan = await page.evaluate(() => {
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, f = (x, y) => 40 * Math.sin(x / 300) + 25 * Math.cos(y / 260);
+    const keep = drillPoints, mk = () => { const x = rnd() * 2000, y = rnd() * 1500; return { well: 'w', x, y, val: f(x, y) }; };
+    let before = 0, planned = 0, random = 0, in2 = 0, n = 0, ok = true;
+    for (let t = 0; t < 8; t++) {
+      const pts = Array.from({ length: 14 }, mk); drillPoints = () => pts.map(p => ({ ...p }));
+      const r = computeDrillPlan('top:x', 3), g = r.fine.list.filter(q => q.x > 0 && q.x < 2000 && q.y > 0 && q.y < 1500);
+      const err = P => { const m = fitDrillModel(P); return Math.sqrt(g.reduce((a, q) => a + (drillPredict(m, P, m.L, q.x, q.y, m.u).mean - f(q.x, q.y)) ** 2, 0) / g.length); };
+      before += err(pts); planned += err(pts.concat(r.picks.map(q => ({ x: q.x, y: q.y, val: f(q.x, q.y) })))); random += (err(pts.concat([mk(), mk(), mk()])) + err(pts.concat([mk(), mk(), mk()]))) / 2;
+      g.forEach(q => { n++; if (Math.abs(q.mean - f(q.x, q.y)) < 2 * q.before) in2++; });
+      ok = ok && r.picks.length === 3 && r.avg1 < r.avg0 && r.picks[0].cut < r.picks[2].cut && r.fine.list.every(q => q.after <= q.before + 1e-6);
+    }
+    drillPoints = keep;
+    return { ok, before, planned, random, in2: in2 / n };
+  });
+  check('prochains forages : mieux que le hasard, fourchette tenue', plan.ok && plan.planned < plan.before && plan.planned < plan.random && plan.in2 > 0.9, plan);
+  await page.evaluate(() => { setLanguage('fr'); loadDemoScene('gisement'); openPanelById('panelForer'); }); await page.waitForTimeout(400);
+  const drill = await page.evaluate(() => ({ target: document.getElementById('drillTarget').value, picks: drillPlan.picks.length, marks: drillLabels.children.length, few: computeDrillPlan('top:absent', 3).error }));
+  check('prochains forages : gisement visé en premier, repères 3D', drill.target === 'ore:B1' && drill.picks === 3 && drill.marks === 3 && drill.few === 'few', drill);
+  await shot('forer.png');
   await page.evaluate(() => { document.getElementById('clipEnabled').checked = false; onClipChange(); undoLastAction && undoLastAction(); }); await page.waitForTimeout(300);
   check('aucune erreur JavaScript', !errors.length, errors);
   await browser.close();

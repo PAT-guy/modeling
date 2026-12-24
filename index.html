@@ -501,6 +501,7 @@ try{
     <button class="ribbon-tab" data-target="panelCoupe">✂️ <span data-i18n="tab.crossSection">Coupe</span></button>
     <button class="ribbon-tab" data-target="panelSection">🪨 <span data-i18n="tab.section">Coupe entre puits</span></button>
     <button class="ribbon-tab" data-target="panelCarte">🗺️ <span data-i18n="tab.map2d">Carte 2D</span></button>
+    <button class="ribbon-tab" data-target="panelForer">🎯 <span data-i18n="tab.drill">Où forer ensuite</span></button>
     <button class="ribbon-tab" data-target="panelMeasure">📏 <span data-i18n="tab.measure">Outils de mesure</span></button>
     <button class="ribbon-tab" data-target="panelVectors">🧭 <span data-i18n="tab.vectors">Vecteurs directionnels</span></button>
     <button class="ribbon-tab" data-target="panelCorrelation">📊 <span data-i18n="tab.correlation">Corrélation puits</span></button>
@@ -1129,6 +1130,39 @@ try{
       <button class="btn" onclick="exportMapShapefile()" data-i18n="map.exportShapefile">⬇ Export Shapefile (isobathes)</button>
     </div>
     <div class="note" data-i18n-html="map.noteExportGis"><b>Raster</b> : PNG géoréférencé (un pixel par cellule de grille, couleur = palette choisie ci-dessus) + fichier-monde .pgw, dans un .zip — ouvrable directement dans un SIG (QGIS, ArcGIS) aux bonnes coordonnées. <b>Shapefile</b> : les isobathes de la surface active en polylignes (.shp/.shx/.dbf, un enregistrement par niveau avec sa valeur en attribut) — le format vectoriel standard, éditable et superposable à d'autres couches SIG, là où le raster reste une image figée. Aucun fichier .prj : l'outil ne connaît jamais le système de coordonnées réel de tes données (Lambert-93, UTM...) — à assigner toi-même à l'import dans ton SIG.</div>
+  </details>
+
+  <details class="panel" id="panelForer">
+    <summary data-i18n="panel.drill">Incertitude et prochains forages</summary>
+    <div class="controls-grid">
+      <div class="f">
+        <span data-i18n="drill.target">Ce qu'on cherche à préciser</span>
+        <select id="drillTarget" onchange="runDrillPlan()"></select>
+      </div>
+      <div class="f">
+        <span data-i18n="drill.count">Forages à proposer</span>
+        <select id="drillCount" onchange="runDrillPlan()"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>8</option></select>
+      </div>
+      <div class="f">
+        <span data-i18n="drill.view">Carte affichée</span>
+        <select id="drillView" onchange="drawDrillMap()">
+          <option value="before" data-i18n="drill.viewBefore">Incertitude actuelle</option>
+          <option value="after" data-i18n="drill.viewAfter">Incertitude après ces forages</option>
+          <option value="mean" data-i18n="drill.viewMean">Valeur estimée</option>
+          <option value="chance" data-i18n="drill.viewChance">Chance de trouver du minerai</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-size:13px;"><input type="checkbox" id="drillUseControl" onchange="syncDrillPlan(true)"><span data-i18n="drill.useControl">Compter aussi les points de contrôle (sismique, cartes) comme des mesures sûres</span></label>
+    <canvas id="drillCanvas" width="1280" height="1360" style="width:100%;max-width:640px;background:#0a0e11;border:1px solid var(--line);border-radius:3px;margin-top:6px;"></canvas>
+    <div class="note" id="drillStatus" role="status"></div>
+    <div id="drillTable"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="drillIn3D" checked onchange="buildDrillMarkers()"><span data-i18n="drill.in3d">Montrer les emplacements dans la vue 3D</span></label>
+    <div class="row">
+      <button class="btn" onclick="exportDrillPlan()" data-i18n="drill.csv">⬇ Emplacements (CSV)</button>
+      <button class="btn-ghost" onclick="exportDrillMap()" data-i18n="drill.png">⬇ Carte (PNG)</button>
+    </div>
+    <div class="note" data-i18n-html="drill.note">La carte vient d'un <b>krigeage</b> réglé automatiquement sur tes données : « ± » est l'écart-type, la réalité tombe en général dans cette fourchette au moins deux fois sur trois. Chaque emplacement est celui qui réduit le plus l'incertitude de toute la carte, une fois les précédents forés. Pour un gisement, le calcul vise surtout la <b>limite du minerai</b>. Il ignore le coût, l'accès au terrain et la réglementation : c'est une aide au choix, pas une décision.</div>
   </details>
 
   <details class="panel" id="panelMeasure">
@@ -2790,6 +2824,20 @@ const I18N = { fr:{}, en:{
   'scene.nappe': 'Confined aquifer',
   'scene.nappe.sub': 'Water between two clays',
 
+  'tab.drill': 'Where to drill next',
+  'panel.drill': 'Uncertainty and next drill holes',
+  'drill.target': 'What to pin down',
+  'drill.count': 'Holes to suggest',
+  'drill.view': 'Map shown',
+  'drill.viewBefore': 'Current uncertainty',
+  'drill.viewAfter': 'Uncertainty after these holes',
+  'drill.viewMean': 'Estimated value',
+  'drill.viewChance': 'Chance of hitting ore',
+  'drill.useControl': 'Also count control points (seismic, maps) as reliable measurements',
+  'drill.in3d': 'Show the locations in the 3D view',
+  'drill.csv': '⬇ Locations (CSV)',
+  'drill.png': '⬇ Map (PNG)',
+  'drill.note': 'The map comes from <b>kriging</b> tuned automatically on your data: "±" is the standard deviation, and reality usually falls inside that range at least two times in three. Each location is the one that most reduces uncertainty over the whole map, once the previous ones are drilled. For an ore body, the calculation mainly targets the <b>edge of the ore</b>. It ignores cost, site access and regulations: it helps you choose, it does not decide.',
   'tab.section': 'Well-to-well section',
   'panel.section': 'Geological section between wells',
   'section.wells': 'Wells crossed, in order (comma-separated)',
@@ -3094,6 +3142,7 @@ window.setLanguage = function(lang){
   syncDensityButton();
   const card = document.getElementById('sceneCard');
   if(card.style.display!=='none') showSceneCard(card.dataset.id);
+  syncDrillPlan(true);
 }
 captureI18nDefaults();
 (function initLanguage(){
@@ -9481,7 +9530,7 @@ function repositionOreBody(ob){
   buildCutFace();
 }
 window.rebuildAllOreBodies = function(){ oreBodies.forEach(rebuildOreBody); renderOreBodyStatsPanel(); }
-window.repositionAllOreBodies = function(){ oreBodies.forEach(repositionOreBody); }
+window.repositionAllOreBodies = function(){ oreBodies.forEach(repositionOreBody); buildDrillMarkers(); }
 
 window.addOreBody = function(){
   const name = document.getElementById('newObName').value.trim() || 'Corps minéralisé';
@@ -9572,6 +9621,7 @@ function oreBodySummaries(){
   });
 }
 function renderOreBodyStatsPanel(){
+  syncDrillPlan();
   const el = document.getElementById('oreBodyStatsPanel');
   if(!el) return;
   const card = html => `<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;background:var(--ink);font-size:12px;">${html}</div>`;
@@ -10362,6 +10412,7 @@ function refreshActiveReservoirs(){
   renderAssistant();
   updateVariogramPlot();
   updateContourMap();
+  syncDrillPlan();
   scheduleAutosave();
 }
 
@@ -10576,6 +10627,319 @@ function drawSection(canvas, W, H, names, shown){
   shown.forEach(l=> legend(l.color,l.name,H-70));
   lx = L; [...new Set(names.flatMap(n=>wells[n].samples.map(s=>s.litho)).filter(k=> k && !shown.some(l=>l.name===k)))].forEach(k=> legend(colorForLitho(k),k,H-35));
 }
+
+/* ---------- incertitude et prochains forages ----------
+   Krigeage à dérive (constante, ou plan dès 6 points) écrit comme un processus gaussien : la
+   dérive entre dans la covariance avec une variance a priori très grande. Portée et pépite sont
+   choisies par vraisemblance, puis l'écart-type est élargi si la validation croisée le trouve
+   trop optimiste. Tout est en mètres réels, indépendant de la méthode d'interpolation affichée. */
+const DRILL_MAX_POINTS = 220;
+let drillPlan = null, drillMarkers = null, drillLabels = null;
+const drillEN = () => document.documentElement.getAttribute('data-lang')==='en';
+
+// Cholesky (matrice symétrique n×n à plat) ; null si elle n'est pas définie positive.
+function cholesky(A, n){
+  const L = new Float64Array(n*n);
+  for(let i=0;i<n;i++) for(let j=0;j<=i;j++){
+    let s = A[i*n+j];
+    for(let k=0;k<j;k++) s -= L[i*n+k]*L[j*n+k];
+    if(i===j){ if(!(s>0)) return null; L[i*n+i] = Math.sqrt(s); } else L[i*n+j] = s/L[j*n+j];
+  }
+  return L;
+}
+function forwardSolve(L, n, b){
+  const y = new Float64Array(n);
+  for(let i=0;i<n;i++){ let s = b[i]; for(let k=0;k<i;k++) s -= L[i*n+k]*y[k]; y[i] = s/L[i*n+i]; }
+  return y;
+}
+// Covariance pour un palier de 1 : Matérn 3/2 + dérive.
+function drillCov(m, ax, ay, bx, by){
+  const h = Math.sqrt(3)*Math.hypot(ax-bx, ay-by)/m.range;
+  return (1+h)*Math.exp(-h) + 1000*(1 + (m.plane ? ((ax-m.cx)*(bx-m.cx)+(ay-m.cy)*(by-m.cy))/(m.span*m.span) : 0));
+}
+function factorDrill(m, pts){
+  const n = pts.length, K = new Float64Array(n*n);
+  for(let i=0;i<n;i++) for(let j=0;j<=i;j++) K[i*n+j] = K[j*n+i] = drillCov(m,pts[i].x,pts[i].y,pts[j].x,pts[j].y)+(i===j ? m.nugget+1e-6 : 0);
+  return cholesky(K, n);
+}
+function fitDrillModel(pts){
+  const n = pts.length, xs = pts.map(p=>p.x), ys = pts.map(p=>p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const span = Math.hypot(x1-x0, y1-y0), avg = pts.reduce((s,p)=>s+p.val,0)/n;
+  if(!(span>0) || pts.every(p=>Math.abs(p.val-pts[0].val)<1e-9)) return null;
+  const base = {cx:(x0+x1)/2, cy:(y0+y1)/2, span, plane:n>=6, avg}, z = Float64Array.from(pts, p=>p.val-avg), dof = n-(base.plane?3:1);
+  let best = null;
+  for(let r=0;r<9;r++) for(const nugget of [1e-4,0.03,0.12,0.4]){
+    const m = Object.assign({range:span*0.06*Math.pow(20,r/8), nugget}, base), L = factorDrill(m, pts);
+    if(!L) continue;
+    const u = forwardSolve(L, n, z), sill = u.reduce((s,v)=>s+v*v,0)/dof;
+    let logDet = 0; for(let i=0;i<n;i++) logDet += 2*Math.log(L[i*n+i]);
+    const score = -0.5*(dof*Math.log(sill)+logDet);
+    if(!best || score>best.score) best = Object.assign(m, {L, sill, score});
+  }
+  if(!best) return null;
+  // Validation croisée sans refaire n krigeages : l'écart au point i se lit dans l'inverse de K.
+  const L = best.L, inv = [];
+  for(let i=0;i<n;i++){ const e = new Float64Array(n); e[i] = 1; inv.push(forwardSolve(L, n, e)); }
+  best.u = forwardSolve(L, n, z);
+  let err2 = 0, said2 = 0, z2 = 0;
+  for(let i=0;i<n;i++){
+    let d = 0, a = 0;
+    for(let k=i;k<n;k++){ d += inv[i][k]*inv[i][k]; a += inv[i][k]*best.u[k]; }
+    const e = a/d, v = best.sill/d; err2 += e*e; said2 += v; z2 += e*e/v;
+  }
+  const widen = Math.max(1, z2/n);
+  best.sill *= widen;
+  best.cv = {err:Math.sqrt(err2/n), said:Math.sqrt(said2/n*widen), n};
+  return best;
+}
+// Estimation et variance en (x,y). La variance est celle de la grandeur elle-même, sans la pépite.
+function drillPredict(m, pts, L, x, y, u){
+  const n = pts.length, k = new Float64Array(n);
+  for(let i=0;i<n;i++) k[i] = drillCov(m,x,y,pts[i].x,pts[i].y);
+  const w = forwardSolve(L, n, k);
+  let v = drillCov(m,x,y,x,y), mean = m.avg;
+  for(let i=0;i<n;i++){ v -= w[i]*w[i]; if(u) mean += w[i]*u[i]; }
+  return {mean, v:Math.max(0,v), w};
+}
+
+function drillTargets(){
+  const out = [];
+  layers.slice().sort((a,b)=>(a.type==='seal')-(b.type==='seal')).forEach(l=>{
+    const pk = Object.values(layerPicks[l.id]||{}), cp = structuralControlPointsByLayer[l.id]||{top:[],btm:[]};
+    const t = pk.filter(p=>isFinite(p.top)&&p.top!==null).length, b = pk.filter(p=>isFinite(p.btm)&&p.btm!==null).length;
+    const more = drillControl();
+    if(t+(more?cp.top.length:0)>=4) out.push(['top:'+l.id, l.name+(drillEN()?' — top':' — toit')]);
+    if(b+(more?cp.btm.length:0)>=4) out.push(['btm:'+l.id, l.name+(drillEN()?' — base':' — base')]);
+    if(t>=4 && b>=4) out.push(['thk:'+l.id, l.name+(drillEN()?' — thickness':' — épaisseur')]);
+  });
+  // Un gisement est la question la plus directe : il passe en premier.
+  return oreBodies.filter(o=>o.active).map(o=>['ore:'+o.id, (drillEN()?'Ore: ':'Minerai : ')+o.name]).concat(out);
+}
+const drillControl = () => document.getElementById('drillUseControl').checked;
+// Une valeur par forage, au point où il traverse la cible (et non à sa tête s'il est dévié).
+function drillPoints(target){
+  const kind = target.slice(0,3), id = target.slice(4), pts = [], af = activeFaults();
+  if(kind==='ore'){
+    const ob = oreBodies.find(o=>o.id===id); if(!ob) return pts;
+    const by = {};
+    oreSamples(ob).forEach(s=>{ if(isFinite(s.v)) (by[s.well] = by[s.well]||[]).push(s); });
+    Object.entries(by).forEach(([well,ss])=>{
+      let val = 0, low = Infinity;
+      const hit = ss.filter((s,i)=>{
+        const ok = ob.indicatorMode==='grade' ? (isFinite(s.phi) && s.phi!==null && s.phi>=ob.gradeCutoff) : (s.litho && ob.indicatorLithos.includes(s.litho));
+        if(ok){ const o = ss[i+1]||ss[i-1]; val += o ? Math.abs(o.v-s.v) : 0; low = Math.min(low, s.v); }
+        return ok;
+      });
+      const at = hit.length ? hit : ss, mean = k => at.reduce((t,s)=>t+s[k],0)/at.length;
+      pts.push({well, x:mean('x'), y:mean('y'), val, low:hit.length ? low : null});
+    });
+    return pts;
+  }
+  const at = (w,v) => {
+    if(!(w.trajectory && w.trajectory.length>1 && isFinite(w.zt))) return {x:w.x, y:w.y};
+    const o = trajectoryOffsetAt(w.trajectory, mdAtTVD(w.trajectory, w.zt-v)); return {x:w.x+o.e, y:w.y+o.n};
+  };
+  const ok = v => v!==null && isFinite(v);
+  Object.entries(layerPicks[id]||{}).forEach(([well,p])=>{
+    const w = wells[well]; if(!w) return;
+    const v = kind==='btm' ? p.btm : p.top;
+    if(!ok(v) || (kind==='thk' && !ok(p.btm))) return;
+    const q = at(w,v);
+    // Le rejet des failles est retiré avant le calcul, comme pour les surfaces 3D.
+    pts.push({well, x:q.x, y:q.y, val: kind==='thk' ? p.top-p.btm : v+faultThrowAt(af,q.x,q.y)});
+  });
+  if(kind!=='thk' && drillControl()) ((structuralControlPointsByLayer[id]||{})[kind]||[]).forEach(p=>{ if(ok(p.val)) pts.push({x:p.x, y:p.y, val:p.val+faultThrowAt(af,p.x,p.y)}); });
+  return pts;
+}
+// Zone étudiée : l'enveloppe des forages, agrandie d'un dixième. Au-delà, ce serait deviner.
+function drillZone(pts){
+  const s = pts.map(p=>[p.x,p.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cross = (o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const half = list => { const h = []; list.forEach(p=>{ while(h.length>1 && cross(h[h.length-2],h[h.length-1],p)<=0) h.pop(); h.push(p); }); h.pop(); return h; };
+  let hull = half(s).concat(half(s.slice().reverse()));
+  const xs = hull.map(p=>p[0]), ys = hull.map(p=>p[1]), w = Math.max(...xs)-Math.min(...xs), h = Math.max(...ys)-Math.min(...ys);
+  let area = 0; hull.forEach((p,i)=>{ const q = hull[(i+1)%hull.length]; area += p[0]*q[1]-q[0]*p[1]; });
+  const cx = xs.reduce((a,b)=>a+b,0)/xs.length, cy = ys.reduce((a,b)=>a+b,0)/ys.length, d = Math.hypot(w,h);
+  if(Math.abs(area/2) < 0.02*d*d){ // forages alignés : une bande autour de la ligne
+    const a = s[0], b = s[s.length-1], L = Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx = -(b[1]-a[1])/L*d*0.2, ny = (b[0]-a[0])/L*d*0.2;
+    hull = [[a[0]+nx,a[1]+ny],[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny]];
+  }
+  hull = hull.map(p=>[cx+(p[0]-cx)*1.1, cy+(p[1]-cy)*1.1]);
+  return (x,y)=>{ let on = false; for(let i=0,j=hull.length-1;i<hull.length;j=i++){ const a = hull[i], b = hull[j]; if((a[1]>y)!==(b[1]>y) && x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]) on = !on; } return on; };
+}
+function normalCdf(t){ // Abramowitz et Stegun 26.2.17
+  const k = 1/(1+0.2316419*Math.abs(t)), p = Math.exp(-t*t/2)*0.3989423*k*(0.3193815+k*(-0.3565638+k*(1.781478+k*(-1.821256+k*1.330274))));
+  return t>0 ? 1-p : p;
+}
+
+function computeDrillPlan(target, count){
+  let pts = drillPoints(target);
+  const wellsN = pts.filter(p=>p.well).length, total = pts.length;
+  // Deux points au même endroit rendraient le calcul instable : un seul est gardé, à la moyenne.
+  const seen = new Map();
+  pts.forEach(p=>{ const k = Math.round(p.x)+'_'+Math.round(p.y), o = seen.get(k); if(o){ o.val = (o.val*o.n+p.val)/(o.n+1); o.n++; if(o.low==null) o.low = p.low; } else seen.set(k, Object.assign({n:1}, p)); });
+  pts = [...seen.values()];
+  if(pts.length<4) return {error:'few'};
+  if(pts.length>DRILL_MAX_POINTS){
+    const own = pts.filter(p=>p.well).slice(0,DRILL_MAX_POINTS), extra = pts.filter(p=>!p.well), room = DRILL_MAX_POINTS-own.length;
+    pts = own.concat(Array.from({length:room}, (_,i)=>extra[Math.floor(i*extra.length/room)]));
+  }
+  const m = fitDrillModel(pts);
+  if(!m) return {error:'flat'};
+  const ore = target.startsWith('ore:'), inside = drillZone(pts), n = pts.length;
+  const pad = m.span*0.08, xs = pts.map(p=>p.x), ys = pts.map(p=>p.y), box = {x0:Math.min(...xs)-pad, x1:Math.max(...xs)+pad, y0:Math.min(...ys)-pad, y1:Math.max(...ys)+pad};
+  const nodes = side => {
+    const c = Math.max(box.x1-box.x0, box.y1-box.y0)/side, nx = Math.max(2,Math.ceil((box.x1-box.x0)/c)), ny = Math.max(2,Math.ceil((box.y1-box.y0)/c)), list = [];
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const x = box.x0+(i+0.5)*c, y = box.y0+(j+0.5)*c; if(inside(x,y)) list.push({i,j,x,y}); }
+    return {c, nx, ny, list};
+  };
+  const hits = pts.map(p=>p.val).filter(v=>v>0).sort((a,b)=>a-b), limit = ore && hits.length ? hits[hits.length>>1]/2 : 0;
+  const chance = (mean,v) => normalCdf((mean-limit)/Math.sqrt(v*m.sill+1e-9));
+  // Choix : grille grossière, un forage après l'autre.
+  const cand = nodes(26).list;
+  cand.forEach(q=>{
+    const r = drillPredict(m,pts,m.L,q.x,q.y,m.u);
+    q.v = r.v; q.mean = r.mean; q.w = [...r.w];
+    const p = ore ? chance(r.mean,r.v) : 0; q.weight = ore ? 4*p*(1-p) : 1;
+  });
+  const sum = () => cand.reduce((s,q)=>s+q.weight*q.v,0), start = sum(), picks = [];
+  const condCov = (a,b) => { let s = drillCov(m,a.x,a.y,b.x,b.y); for(let k=0;k<a.w.length;k++) s -= a.w[k]*b.w[k]; return s; };
+  for(let step=0; step<count && start>0; step++){
+    let best = null, bestGain = 0;
+    cand.forEach(q=>{ if(q.v<1e-5) return; let g = 0; for(const t of cand){ if(t.weight<1e-4) continue; const cv = condCov(t,q); g += t.weight*cv*cv; } g /= q.v+m.nugget; if(g>bestGain){ bestGain = g; best = q; } });
+    if(!best) break;
+    const before = best.v, root = Math.sqrt(best.v+m.nugget), add = cand.map(t=>condCov(t,best)/root);
+    cand.forEach((t,i)=>{ t.w.push(add[i]); t.v = Math.max(0,t.v-add[i]*add[i]); });
+    picks.push({name:'P'+(picks.length+1), x:best.x, y:best.y, mean:best.mean, sd:Math.sqrt(before*m.sill), chance:ore ? chance(best.mean,before) : null, cut:start>0 ? 100*(1-sum()/start) : 0});
+  }
+  // Affichage : grille fine, avant puis après.
+  const fine = nodes(64), all = pts.concat(picks), L2 = factorDrill(m, all);
+  let s0 = 0, s1 = 0;
+  fine.list.forEach(q=>{
+    const r = drillPredict(m,pts,m.L,q.x,q.y,m.u);
+    q.before = Math.sqrt(r.v*m.sill); q.after = L2 ? Math.sqrt(drillPredict(m,all,L2,q.x,q.y).v*m.sill) : q.before;
+    q.mean = r.mean; q.chance = ore ? 100*chance(r.mean,r.v) : 0;
+    s0 += q.before; s1 += q.after;
+  });
+  // Rejet des failles rendu, altitude du sol et profondeur à prévoir.
+  const af = activeFaults(), kind = target.slice(0,3), structural = kind==='top' || kind==='btm';
+  if(structural) [picks, fine.list].forEach(l=> l.forEach(q=>{ q.mean -= faultThrowAt(af,q.x,q.y); }));
+  else [picks, fine.list].forEach(l=> l.forEach(q=>{ q.mean = Math.max(0,q.mean); }));
+  const near = (list,q) => { let a = 0, b = 0; list.forEach(o=>{ const w = 1/(Math.hypot(o.x-q.x,o.y-q.y)**2+1); a += w*o.v; b += w; }); return b ? a/b : null; };
+  const collars = Object.values(wells).filter(w=>isFinite(w.zt) && w.zt!==null).map(w=>({x:w.x,y:w.y,v:w.zt}));
+  const floors = ore ? pts.filter(p=>p.low!=null).map(p=>({x:p.x,y:p.y,v:p.low})) : structural ? null
+    : Object.entries(layerPicks[target.slice(4)]||{}).filter(([w,p])=>wells[w] && isFinite(p.btm) && p.btm!==null).map(([w,p])=>({x:wells[w].x,y:wells[w].y,v:p.btm}));
+  picks.forEach(q=>{ q.zt = near(collars,q); q.goal = structural ? q.mean : near(floors,q); q.depth = q.zt!=null && q.goal!=null && q.zt>q.goal ? q.zt-q.goal : null; });
+  return {target, kind, ore, m, pts, wellsN, total, limit, picks, fine, box, avg0:s0/fine.list.length, avg1:s1/fine.list.length};
+}
+
+const drillSignature = target => target ? JSON.stringify([target, document.getElementById('drillCount').value, drillPoints(target).map(p=>[p.x,p.y,p.val]), activeFaults().map(f=>[f.x1,f.y1,f.x2,f.y2,f.throwM,f.throwM2,f.invert])]) : '';
+window.runDrillPlan = function(){
+  const target = document.getElementById('drillTarget').value, en = drillEN();
+  const r = target ? computeDrillPlan(target, parseInt(document.getElementById('drillCount').value)) : {error:'none'};
+  drillPlan = r.error ? null : r;
+  if(drillPlan) drillPlan.sig = drillSignature(target);
+  const chance = document.querySelector('#drillView option[value="chance"]');
+  chance.hidden = chance.disabled = !(drillPlan && drillPlan.ore);
+  if(chance.disabled && document.getElementById('drillView').value==='chance') document.getElementById('drillView').value = 'before';
+  const why = {
+    none:['Charge des forages, puis des bornes de couches ou un corps minéralisé (4 forages au moins).','Load drill holes, then layer picks or an ore body (at least 4 holes).'],
+    few:['Il faut au moins 4 forages à des endroits différents.','At least 4 holes at different places are needed.'],
+    flat:['Toutes les valeurs sont identiques : rien ne permet de mesurer une incertitude.','All values are identical, so no uncertainty can be measured.']};
+  if(!drillPlan) setStatusEl('drillStatus', why[r.error][en?1:0], 'fail');
+  else {
+    const cv = r.m.cv, f = v => v>=10 ? v.toFixed(0) : v.toFixed(1), k = r.picks.length, less = Math.round(100*(1-r.avg1/r.avg0)), edge = k ? r.picks[k-1].cut.toFixed(0) : 0;
+    let s = r.ore ? (en ? `Doubt about the edge of the ore: −${edge}% with ${k} hole${k>1?'s':''}. Check: hiding each hole in turn, the ore thickness is typically off by ${f(cv.err)} m, against ± ${f(cv.said)} m expected (${cv.n} holes).`
+      : `Doute sur la limite du minerai : −${edge} % avec ${k} forage${k>1?'s':''}. Contrôle : en cachant chaque forage tour à tour, l'épaisseur de minerai est fausse de ${f(cv.err)} m en général, pour ± ${f(cv.said)} m annoncés (${cv.n} forages).`)
+      : en ? `Average uncertainty: ± ${f(r.avg0)} m today, ± ${f(r.avg1)} m after ${k} hole${k>1?'s':''} (−${less}%). Check: hiding each data point in turn, the typical error is ${f(cv.err)} m, against ± ${f(cv.said)} m expected (${cv.n} points).`
+      : `Incertitude moyenne : ± ${f(r.avg0)} m aujourd'hui, ± ${f(r.avg1)} m après ${k} forage${k>1?'s':''} (−${less} %). Contrôle : en cachant chaque donnée tour à tour, l'erreur typique est de ${f(cv.err)} m, pour ± ${f(cv.said)} m annoncés (${cv.n} points).`;
+    if(cv.n<8) s += en ? ' Few data points: treat these figures as rough.' : ' Peu de données : ces chiffres restent grossiers.';
+    if(r.total>cv.n) s += en ? ` ${cv.n} of ${r.total} points used.` : ` ${cv.n} points utilisés sur ${r.total}.`;
+    setStatusEl('drillStatus', s, 'ok');
+  }
+  renderDrillTable(); drawDrillMap(); buildDrillMarkers();
+}
+function renderDrillTable(){
+  const el = document.getElementById('drillTable'), r = drillPlan, en = drillEN();
+  if(!r){ el.innerHTML = ''; return; }
+  const what = r.ore ? (en?'Ore expected':'Minerai attendu') : r.kind==='thk' ? (en?'Thickness':'Épaisseur') : (en?'Elevation':'Altitude');
+  const row = (cells,tag) => '<tr>'+cells.map(c=>`<${tag} style="padding:5px 6px 5px 0;text-align:left;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top;">${c}</${tag}>`).join('')+'</tr>';
+  el.innerHTML = '<table style="width:100%;border-collapse:collapse;margin-top:8px;">'
+    + row(['', 'X / Y', what, en?'Drill to':'Profondeur', en?'Doubt left':'Doute restant'],'th')
+    + r.picks.map(p=> row([`<b style="color:#ff7ab8">${p.name}</b>`, `${p.x.toFixed(0)}<br>${p.y.toFixed(0)}`,
+        `${p.mean.toFixed(0)} ± ${p.sd.toFixed(0)} m${r.ore ? `<br>${en?'chance':'chance'} ${(p.chance*100).toFixed(0)} %` : ''}`,
+        p.depth!=null ? '≈ '+p.depth.toFixed(0)+' m' : '—', (100-p.cut).toFixed(0)+' %'],'td')).join('') + '</table>';
+}
+window.drawDrillMap = function(){
+  const cv = document.getElementById('drillCanvas'), x = cv.getContext('2d'), W = 320, H = 340, r = drillPlan, en = drillEN();
+  x.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  x.fillStyle = '#0a0e11'; x.fillRect(0,0,W,H);
+  if(!r) return;
+  const sel = document.getElementById('drillView'), view = sel.value, T = 40, B = 62, M = 8;
+  const s = Math.min((W-M*2)/(r.box.x1-r.box.x0), (H-T-B)/(r.box.y1-r.box.y0));
+  const ox = (W-(r.box.x1-r.box.x0)*s)/2, oy = T+((H-T-B)-(r.box.y1-r.box.y0)*s)/2;
+  const px = v => ox+(v-r.box.x0)*s, py = v => oy+(r.box.y1-v)*s;
+  // Avant et après partagent la même échelle : on voit d'un coup d'œil ce qui s'éclaircit.
+  const of = view==='after' ? 'before' : view, vals = r.fine.list.map(q=>q[of]);
+  let lo = view==='chance' || view==='before' || view==='after' ? 0 : Math.min(...vals), hi = view==='chance' ? 100 : Math.max(...vals);
+  if(!(hi>lo)) hi = lo+1;
+  const c = r.fine.c*s;
+  r.fine.list.forEach(q=>{ x.fillStyle = 'rgb('+mapHeatColor((q[view]-lo)/(hi-lo), VIRIDIS_HEAT_STOPS).map(v=>Math.round(v*255)).join()+')'; x.fillRect(px(q.x)-c/2-0.15, py(q.y)-c/2-0.15, c+0.3, c+0.3); });
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#ede7da'; x.font = '600 12px sans-serif';
+  const name = document.getElementById('drillTarget').selectedOptions[0];
+  x.fillText(sel.selectedOptions[0].textContent, M, 12, W-M*2-24); x.font = '11px sans-serif'; x.fillStyle = '#c8c2b4'; x.fillText(name ? name.textContent : '', M, 27, W-M*2-24);
+  x.textAlign = 'right'; x.fillText('N ↑', W-M, 12);
+  const halo = (t,a,b,col,font) => { x.font = font; x.lineWidth = 2.5; x.lineJoin = 'round'; x.strokeStyle = 'rgba(8,10,13,0.85)'; x.strokeText(t,a,b); x.fillStyle = col; x.fillText(t,a,b); };
+  const crowded = r.pts.length>20; x.textAlign = 'left';
+  r.pts.forEach(p=>{ x.beginPath(); x.arc(px(p.x),py(p.y),p.well?2.6:1.2,0,7); x.fillStyle = r.ore && !(p.val>0) ? '#0a0e11' : '#fff'; x.fill(); x.lineWidth = 0.9; x.strokeStyle = r.ore && !(p.val>0) ? '#fff' : '#0a0e11'; x.stroke(); });
+  if(!crowded) r.pts.forEach(p=>{ if(p.well) halo(p.well, px(p.x)+4, py(p.y)-5, '#fff', '8.5px sans-serif'); });
+  r.picks.forEach(p=>{
+    const a = px(p.x), b = py(p.y);
+    [['#0a0e11',4],['#ff5ea8',1.8]].forEach(([col,w])=>{ x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(a,b,6,0,7); x.moveTo(a-9,b); x.lineTo(a-2.5,b); x.moveTo(a+2.5,b); x.lineTo(a+9,b); x.moveTo(a,b-9); x.lineTo(a,b-2.5); x.moveTo(a,b+2.5); x.lineTo(a,b+9); x.stroke(); });
+    x.textAlign = a>W-34 ? 'right' : 'left'; halo(p.name, a+(a>W-34?-11:11), b, '#ff8cc3', '700 13px sans-serif');
+  });
+  const g = x.createLinearGradient(M,0,M+130,0); VIRIDIS_HEAT_STOPS.forEach(([t,k])=> g.addColorStop(t,`rgb(${k.join()})`));
+  x.fillStyle = g; x.fillRect(M,H-52,130,8);
+  const unit = view==='chance' ? ' %' : ' m', pm = view==='before' || view==='after' ? '± ' : '';
+  x.fillStyle = '#c8c2b4'; x.font = '10.5px sans-serif'; x.textAlign = 'left'; x.fillText(pm+lo.toFixed(0)+unit, M, H-35); x.textAlign = 'right'; x.fillText(pm+hi.toFixed(hi<10?1:0)+unit, M+130, H-35);
+  const raw = (r.box.x1-r.box.x0)/4, mag = Math.pow(10,Math.floor(Math.log10(raw))), step = [5,2,1].map(k=>k*mag).find(k=>k<=raw);
+  x.fillRect(M+160, H-49, step*s, 2.5); x.textAlign = 'left'; x.fillText(step>=1000 ? step/1000+' km' : step+' m', M+160, H-35);
+  x.fillText((r.ore ? (en?'● ore   ○ barren':'● minerai   ○ stérile') : (en?'● data':'● donnée'))+(en?'   ⌖ suggested hole':'   ⌖ forage proposé'), M, H-13);
+}
+window.buildDrillMarkers = function(){
+  if(drillMarkers){ scene.remove(drillMarkers); labelScene.remove(drillLabels); drillMarkers.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); drillMarkers = drillLabels = null; }
+  if(!scene || !drillPlan || verticalMode!=='ngf' || !document.getElementById('drillIn3D').checked) return;
+  const S = 1/500, SZ = S*exag, size = drillPlan.m.span*S;
+  drillMarkers = new THREE.Group(); drillLabels = new THREE.Group();
+  drillPlan.picks.forEach(p=>{
+    if(p.goal==null) return;
+    const topV = p.depth!=null ? p.zt : p.goal+drillPlan.m.span*0.2, a = topV*SZ, b = p.goal*SZ, X = -(p.x-center.x)*S, Z = (p.y-center.y)*S, mat = new THREE.MeshBasicMaterial({color:0xff5ea8});
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(size*0.003,size*0.003,Math.max(1e-3,a-b),8), mat); rod.position.set(X,(a+b)/2,Z);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(size*0.011,14,10), mat); tip.position.set(X,b,Z);
+    const label = textSprite(p.name, size*0.04, '#ff5ea8'); label.position.set(X,a+size*0.035,Z);
+    drillMarkers.add(rod,tip); drillLabels.add(label);
+  });
+  scene.add(drillMarkers); labelScene.add(drillLabels);
+}
+// Appelée après tout changement de données : un plan périmé est refait si le panneau est ouvert, retiré sinon.
+function syncDrillPlan(force){
+  const sel = document.getElementById('drillTarget'), prev = sel.value, old = [...sel.options].map(o=>o.value).join(), list = drillTargets();
+  sel.innerHTML = list.map(([v,t])=>`<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join('');
+  // Autre jeu de données : on repart de la cible la plus parlante, pas de l'ancien choix.
+  if(force || old===list.map(([v])=>v).join()) if(list.some(([v])=>v===prev)) sel.value = prev;
+  const open = document.getElementById('panelForer').open;
+  if((force && open) || (drillPlan ? drillPlan.sig!==drillSignature(sel.value) : open)){
+    if(open) return runDrillPlan();
+    drillPlan = null; renderDrillTable(); drawDrillMap();
+  }
+  buildDrillMarkers();
+}
+document.getElementById('panelForer').addEventListener('toggle', e=>{ if(e.target.open && !drillPlan){ syncDrillPlan(); } });
+window.exportDrillPlan = function(){
+  if(!drillPlan) return;
+  const n = v => v==null ? '' : v.toFixed(1), rows = [['nom','x','y','sol_m','valeur_estimee_m','ecart_type_m','profondeur_m','doute_restant_pct']].concat(drillPlan.picks.map(p=>[p.name,n(p.x),n(p.y),n(p.zt),n(p.mean),n(p.sd),n(p.depth),n(100-p.cut)]));
+  triggerDownload(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'})), 'geomodeler-prochains-forages.csv', true);
+}
+window.exportDrillMap = function(){ if(drillPlan) triggerDownload(document.getElementById('drillCanvas').toDataURL('image/png'), 'geomodeler-incertitude.png', false); }
 
 function drawContourMap(canvas, key, surface){
   const ctx = canvas.getContext('2d');
