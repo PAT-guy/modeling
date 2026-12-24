@@ -137,6 +137,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   check('anglais', (await page.textContent('[data-target="panelSection"]')).includes('section'));
   await page.evaluate(() => loadDemoScene('gisement'));
   check('texte de scène en anglais', (await page.textContent('#sceneCard')).includes('Copper'));
+  // Forages venus d'un autre outil : or en g/t, un trou vertical et un incliné vers l'est.
+  const holes = [[0, 0, 0, 90], [100, 0, 90, 60], [0, 100, 0, 90]].map(([x, y, azimut, plongee], i) => ({ nom: 'F' + i, x, y, z: 300, azimut, plongee,
+    echantillons: Array.from({ length: 20 }, (_, k) => ({ m: k * 10, roche: 'Skarn', teneurs: [k > 5 && k < 12 ? 4 : 0.1] })) }));
+  const given = { format: 'geomodeler-forages', version: 1, source: 'Test <b>', titre: 'Essai', densite: 2.7, substances: [{ nom: 'Or', unite: 'g/t', coupure: 1, couleur: '#ffeb3c' }], roches: { Skarn: '#b0603a' }, forages: holes, relief: [] };
+  const got = await page.evaluate(d => {
+    openForages(d);
+    const end = sampleWorldPositions().filter(s => s.well === 'F1').pop(), o = oreBodySummaries()[0];
+    let refused = false; try { openForages({ version: 1, forages: [] }); } catch (e) { refused = Object.keys(wells).length === 3; }
+    return { n: Object.keys(wells).length, x: end.x, y: end.y, v: end.v, grade: o && formatGrade(o.cache.avgGrade, 'gt'), color: colorForLitho('Skarn'), html: document.querySelector('#sceneCard p').innerHTML.includes('Test &lt;b&gt;'), refused };
+  }, given);
+  check('forages reçus : position, teneur, couleur, texte neutralisé', got.n === 3 && Math.abs(got.x - 195) < 0.5 && Math.abs(got.y) < 0.5 && Math.abs(got.v - (300 - 190 * Math.sin(Math.PI / 3))) < 0.5 && got.grade === '4.0 g/t' && got.color === '#b0603a' && got.html && got.refused, got);
   await page.evaluate(() => { document.getElementById('clipEnabled').checked = false; onClipChange(); undoLastAction && undoLastAction(); }); await page.waitForTimeout(300);
   check('aucune erreur JavaScript', !errors.length, errors);
   await browser.close();

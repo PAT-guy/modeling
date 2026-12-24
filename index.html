@@ -3310,12 +3310,14 @@ const LITHO_KNOWN_COLORS = {
   'schiste':'#5a5a63', 'gypse':'#ded3e8', 'sable':'#e0c990', 'silt':'#b7ac93'
 };
 const LITHO_FALLBACK_COLORS = ['#c9a66b','#6f8f9b','#a85d5d','#7c8a5d','#8a6f9b','#5d8aa8'];
+let lithoColors = {}; // couleurs fournies avec les données, prioritaires
 let lithoColorAssignments = {}; // nom brut (non normalisé) -> couleur, rempli à la demande
 function colorForLitho(name){
   if(!name) return '#4a4a4a';
   const key = normalizeHeaderCell(name);
   const same = layers.find(l=> normalizeHeaderCell(l.name)===key); // une roche qui porte le nom d'une couche en prend la couleur
   if(same) return same.color;
+  if(lithoColors[name]) return lithoColors[name];
   if(LITHO_KNOWN_COLORS[key]) return LITHO_KNOWN_COLORS[key];
   if(!lithoColorAssignments[name]){
     const n = Object.keys(lithoColorAssignments).length;
@@ -5958,7 +5960,7 @@ function updateLegend(mode){
   } else {
     gradCss = stopsToCssGradient(HEAT_STOPS);
     stops = HEAT_STOPS;
-    if(mode==='phi' && oreBodies.length){ label=`Teneur en ${oreBodies[0].el1Name.toLowerCase()} (%)`; lo=(valueRanges.phiMin*100).toFixed(1); hi=(valueRanges.phiMax*100).toFixed(1); }
+    if(mode==='phi' && oreBodies.length){ label=`Teneur : ${escapeHtml(oreBodies[0].el1Name.toLowerCase())}`; lo=formatGrade(valueRanges.phiMin, oreBodies[0].el1Unit); hi=formatGrade(valueRanges.phiMax, oreBodies[0].el1Unit); }
     else if(mode==='phi'){ label='Porosité (fraction)'; lo=valueRanges.phiMin.toFixed(2); hi=valueRanges.phiMax.toFixed(2); }
     else { label='Perméabilité (mD, échelle log)'; lo=Math.pow(10,valueRanges.permLogMin).toFixed(1); hi=Math.pow(10,valueRanges.permLogMax).toFixed(0); }
   }
@@ -7767,7 +7769,7 @@ function collectAppState(){
     pasteSurvey: val('pasteSurvey'),
     wells, layers, layerIdSeq, layerPicks, layerActive, structuralControlPointsByLayer, layerVolParams,
     faults, faultIdSeq, seismicImages, seismicIdSeq, structuralVectors, structuralVectorIdSeq,
-    oreBodies, oreBodyIdSeq,
+    oreBodies, oreBodyIdSeq, lithoColors,
     center, centerIsSet, valueRanges, outlierWellNames,
     settings: {
       colorMode: val('colorMode'), verticalMode: val('verticalMode'), colorScheme: val('colorScheme'),
@@ -7820,6 +7822,7 @@ function applyAppState(state, opts){
 
     wells = state.wells || {};
     showSceneCard(null);
+    lithoColors = state.lithoColors || {};
     layerStats = {}; layerGridData = {};
     if(state.layers){
       layers = state.layers;
@@ -8004,7 +8007,10 @@ function importSaveOrDataFile(file){
   const reader = new FileReader();
   reader.onload = e => {
     if(ext==='json'){
-      try{ applyAppState(JSON.parse(e.target.result)); }
+      try{
+        const data = JSON.parse(e.target.result);
+        if(data && data.format==='geomodeler-forages') openForages(data); else applyAppState(data);
+      }
       catch(err){ alert('Fichier de sauvegarde illisible : ' + err.message); }
     } else if(ext==='csv' || ext==='xls'){
       try{
@@ -8262,6 +8268,7 @@ window.loadDemoScene = function(id){
   frameCameraToBox(box, new THREE.Vector3(...DEMO_SCENES[id].view), Math.min(0.4, (card.offsetTop+card.offsetHeight)/renderer.domElement.clientHeight*0.8));
 }
 function showSceneCard(id){
+  if(typeof id==='object' && id){ DEMO_SCENES.recu = id; id = 'recu'; }
   const card = document.getElementById('sceneCard'), d = DEMO_SCENES[id], k = document.documentElement.getAttribute('data-lang')==='en' ? 1 : 0;
   card.dataset.id = id || '';
   card.style.display = d ? '' : 'none';
@@ -8269,6 +8276,85 @@ function showSceneCard(id){
   card.querySelector('b').textContent = d.title[k];
   card.querySelector('p').innerHTML = d.text[k];
 }
+
+/* ---------- forages reçus d'un autre outil (Ore N Co) ---------- */
+// Format « geomodeler-forages » : forages, roches, teneurs et relief, en mètres. Il arrive par le
+// stockage du navigateur quand l'autre outil est publié à la même adresse, sinon par fichier.
+const EXCHANGE_KEY = 'geomodeler-echange-v1', EXCHANGE_HASH = '#forages';
+function stateFromForages(d){
+  const txt = v => String(v==null ? '' : v).replace(/[<>&"'`]/g,' ').trim().slice(0,60);
+  const num = v => { const n = Number(v); if(!isFinite(n)) throw new Error('valeur numérique manquante'); return n; };
+  const hex = (v,def) => /^#[0-9a-f]{6}$/i.test(v) ? v : def;
+  if(d.version!==1 || !Array.isArray(d.forages)) throw new Error('version du format non reconnue');
+  if(!d.forages.length) throw new Error('aucun forage');
+  if(d.forages.length>200) throw new Error('plus de 200 forages');
+  // Teneurs rangées en fraction de masse, comme partout ici. 1 carat = 0,2 g.
+  const FACTOR = {'%':0.01, 'g/t':1e-6, 'ct/100 t':2e-9};
+  const subs = (d.substances||[]).map((s,i)=>({i, nom:txt(s.nom), k:FACTOR[s.unite], pct:s.unite==='%', coupure:num(s.coupure), couleur:hex(s.couleur,'#f0873a')})).filter(s=>s.k).slice(0,2);
+  const ws = {}, survey = [];
+  let maxPhi = 0;
+  d.forages.forEach((f,n)=>{
+    const nom = txt(f.nom) || 'F'+(n+1), incl = 90-num(f.plongee), azim = num(f.azimut);
+    const samples = (f.echantillons||[]).map(e=>{
+      const t = s => s ? num(e.teneurs[s.i])*s.k : NaN;
+      return {z:num(e.m), phi:t(subs[0]), perm:t(subs[1]), litho:txt(e.roche)};
+    });
+    samples.forEach(s=>{ if(s.phi>maxPhi) maxPhi = s.phi; });
+    ws[nom] = {x:num(f.x), y:num(f.y), zt:num(f.z), samples};
+    const td = samples.length ? samples[samples.length-1].z : 0;
+    if(incl>1 && td>0){
+      const s = [{md:0,incl,azim},{md:td,incl,azim}];
+      ws[nom].trajectory = computeTrajectory(s);
+      s.forEach(p=> survey.push([nom,p.md,p.incl,p.azim].join('\t')));
+    }
+  });
+  const list = Object.values(ws), xs = list.map(w=>w.x), ys = list.map(w=>w.y);
+  const center = {x:(Math.min(...xs)+Math.max(...xs))/2, y:(Math.min(...ys)+Math.max(...ys))/2};
+  // Rayon de recherche : un peu plus que l'écart courant entre forages voisins.
+  const gaps = list.map((w,i)=> Math.min(...list.map((o,j)=> i===j ? Infinity : Math.hypot(o.x-w.x,o.y-w.y)))).filter(g=>isFinite(g) && g>0).sort((a,b)=>a-b);
+  const searchRadius = Math.round(Math.max(60, Math.min(300, gaps.length ? gaps[gaps.length>>1]*1.2 : 60)));
+  const relief = (d.relief||[]).map(p=>({x:num(p.x), y:num(p.y), val:num(p.z)})).slice(0,400);
+  const layerList = relief.length>3 ? [{id:'L1', name:'Surface du terrain', type:'seal', color:'#a8b07a', opacity:0.25}] : [];
+  return {
+    kind:'puits3d-sauvegarde', version:2, savedAt:new Date().toISOString(),
+    pasteCoords:'', pastePhi:'', pastePerm:'', pasteLitho:'', pasteReservoirs:'', pasteSurvey: survey.length ? 'Puits\tMD\tIncl\tAzim\n'+survey.join('\n') : '',
+    wells:ws, layers:layerList, layerIdSeq:2, layerPicks:{}, layerActive:{L1:true}, structuralControlPointsByLayer: layerList.length ? {L1:{top:relief, btm:[]}} : {}, layerVolParams:{},
+    faults:[], structuralVectors:[], center, centerIsSet:true, outlierWellNames:[],
+    lithoColors:Object.fromEntries(Object.entries(d.roches||{}).map(([k,v])=>[txt(k), hex(v,'#8a8a8a')])),
+    oreBodies:subs.map((s,i)=>({id:'B'+(i+1), name:s.nom, active:i===0, indicatorMode:'grade', indicatorLithos:[], gradeField:i ? 'perm' : 'phi', gradeCutoff:s.coupure*s.k*0.999, gridRes:26, searchRadius, power:3,
+      density:num(d.densite||2.7), el1Name:s.nom, el1Unit:s.pct ? 'pct' : 'gt', price:0, color:s.couleur, renderMode:'isosurface', isoLevel:0.5})),
+    valueRanges:{phiMin:0, phiMax:maxPhi||0.01, permLogMin:0, permLogMax:3},
+    settings:Object.assign(collectAppState().settings, {colorMode:'phi', verticalMode:'ngf', colorScheme:'default', exagSlider:'1', pointSize:'3', interpEnabled:false, interpRes:'30', interpMethod:'mincurv',
+      reservoirColorMode:'layer', trendOrder:'0', clipEnabled:false, clipPos:'0', multiViewToggle:false, figTitle:'', figSubtitle:'', idwMaxDist:'0'}),
+  };
+}
+function openForages(d){
+  const state = stateFromForages(d); // lève une erreur avant de toucher aux données en place
+  pushUndoSnapshot();
+  applyAppState(state, {silent:true});
+  const src = state.oreBodies, n = Object.keys(state.wells).length, from = escapeHtml(String(d.source||'un autre outil').slice(0,40)), names = src.map(o=>o.name);
+  showSceneCard({
+    title:[`Tes forages : ${String(d.titre||'sans titre').slice(0,50)}`, `Your drill holes: ${String(d.titre||'untitled').slice(0,50)}`],
+    text: names.length
+      ? [`${n} forage${n>1?'s':''} reçu${n>1?'s':''} (${from}). La forme colorée relie les passages riches en <b>${names[0].toLowerCase()}</b>.${names[1] ? ` Un second corps (${names[1].toLowerCase()}) est prêt dans « Corps minéralisé ».` : ''} C'est une <b>hypothèse</b> : change le seuil ou le rayon de recherche et regarde ce qui bouge.`,
+         `${n} drill hole${n>1?'s':''} received (${from}). The coloured shape links the intervals rich in <b>${names[0].toLowerCase()}</b>.${names[1] ? ` A second body (${names[1].toLowerCase()}) is ready under "Ore body".` : ''} It is a <b>hypothesis</b>: change the cut-off or search radius and see what moves.`]
+      : [`${n} forage${n>1?'s':''} reçu${n>1?'s':''} (${from}). Aucun n'atteint le seuil d'une substance : il n'y a pas encore de corps à modéliser.`, `${n} drill hole${n>1?'s':''} received (${from}). None reaches a cut-off grade, so there is no body to model yet.`],
+  });
+  const box = new THREE.Box3().setFromBufferAttribute(pointsObject.geometry.attributes.position);
+  Object.values(oreBodyMeshes).forEach(m=>{ if(m) box.union(new THREE.Box3().setFromObject(m)); });
+  const card = document.getElementById('sceneCard');
+  frameCameraToBox(box, new THREE.Vector3(-0.5,0.5,-1), Math.min(0.4, (card.offsetTop+card.offsetHeight)/renderer.domElement.clientHeight*0.8));
+}
+function receiveForages(){
+  if(location.hash!==EXCHANGE_HASH) return;
+  history.replaceState(null, '', location.pathname+location.search);
+  let raw = null;
+  try{ raw = localStorage.getItem(EXCHANGE_KEY); localStorage.removeItem(EXCHANGE_KEY); }catch(err){}
+  if(!raw) return;
+  try{ openForages(JSON.parse(raw)); }
+  catch(err){ alert('Forages reçus mais illisibles : ' + err.message); }
+}
+window.addEventListener('hashchange', receiveForages); // onglet déjà ouvert
 
 /* ---------- face de coupe (blocs pleins et noms des couches) ---------- */
 let cutFace = null;
@@ -8743,7 +8829,7 @@ function sampleWorldPositions(){
         const off = trajectoryOffsetAt(traj, s.z);
         wx = w.x + off.e; wy = w.y + off.n;
       }
-      out.push({well:name, x:wx, y:wy, v:axisMeters(w, s, verticalMode), phi:s.phi, litho:s.litho});
+      out.push({well:name, x:wx, y:wy, v:axisMeters(w, s, verticalMode), phi:s.phi, perm:s.perm, litho:s.litho});
     });
   });
   return out;
@@ -9115,6 +9201,11 @@ function oreDistance(ob){
   const nx = Math.sin(d)*Math.sin(a), ny = Math.sin(d)*Math.cos(a), nv = Math.cos(d), k = flat*flat-1;
   return (dx,dy,dv) => { const p = dx*nx+dy*ny+dv*nv; return Math.sqrt(dx*dx+dy*dy+dv*dv+k*p*p); };
 }
+// gradeField : teneur lue par le corps, la première (phi) ou la seconde (perm) mesurée.
+function oreSamples(ob){
+  const all = sampleWorldPositions();
+  return ob.gradeField==='perm' ? all.map(s=>Object.assign(s, {phi:s.perm})) : all;
+}
 function oreGrid(ob, ore){
   const lim = k => ore.reduce(([a,b],t)=>[Math.min(a,t[k]), Math.max(b,t[k])], [Infinity,-Infinity]);
   const searchR = ob.searchRadius>0 ? ob.searchRadius : 300;
@@ -9187,7 +9278,7 @@ function oreRange(tagged, g, ob, threshold){
   return {vol:q(vol), metal:q(metal)};
 }
 function computeOreBodyVoxels(ob){
-  const all = sampleWorldPositions();
+  const all = oreSamples(ob);
   const tagged = all.map(s=>{
     let ind;
     if(ob.indicatorMode==='grade') ind = (isFinite(s.phi) && s.phi>=ob.gradeCutoff) ? 1 : 0;
@@ -9235,7 +9326,7 @@ function computeOreBodyVoxels(ob){
 // sous le niveau iso (stérile), pas comme un trou : contrairement au modèle de blocs, une surface
 // continue ne peut pas représenter une absence de donnée.
 function computeOreBodyField(ob){
-  const all = sampleWorldPositions();
+  const all = oreSamples(ob);
   const tagged = all.map(s=>{
     let ind;
     if(ob.indicatorMode==='grade') ind = (isFinite(s.phi) && s.phi>=ob.gradeCutoff) ? 1 : 0;
@@ -10176,7 +10267,8 @@ function buildReservoirVolume(key){
     colorsArr[i*3]=c[0]; colorsArr[i*3+1]=c[1]; colorsArr[i*3+2]=c[2];
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colorsArr,3));
-  const mat = new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide, transparent:true, opacity:0.85, wireframe:reservoirWireframe});
+  const soloSee = (layers.find(l=>l.id===key)||{}).opacity<1 ? layers.find(l=>l.id===key).opacity : 0.85;
+  const mat = new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide, transparent:true, opacity:soloSee, depthWrite:soloSee>0.5, wireframe:reservoirWireframe});
   const group = new THREE.Group();
   group.add(new THREE.Mesh(geo, mat));
 
@@ -10699,7 +10791,7 @@ function formatMoney(v){
 // fraction = 1e6 g/t puisqu'une tonne = 1e6 grammes) selon le choix fait pour cet élément.
 function formatGrade(fraction, unit){
   if(fraction==null || !isFinite(fraction)) return '—';
-  return unit==='gt' ? (fraction*1e6).toFixed(1)+' g/t' : (fraction*100).toFixed(2)+'%';
+  return unit==='gt' ? (g => g>0 && g<0.1 ? g.toPrecision(2) : g.toFixed(1))(fraction*1e6)+' g/t' : (fraction*100).toFixed(2)+'%';
 }
 // Volumétrie simplifiée (méthode volumétrique classique) : volume en place = volume brut ×
 // porosité moyenne × (1-Sw) / facteur volumétrique de formation. Bo/Bg sont saisis par
@@ -11371,6 +11463,8 @@ setInterval(scheduleAutosave, 45000);
     ? Object.values(saved.structuralControlPointsByLayer).reduce((n,cp)=>n+(cp.top?cp.top.length:0)+(cp.btm?cp.btm.length:0), 0)
     : 0;
   if(nWells===0 && nCp===0) return;
+  // Des forages arrivent : le travail en cours est repris d'office, « Annuler » y ramène.
+  if(location.hash===EXCHANGE_HASH){ applyAppState(saved, {silent:true}); return; }
   const when = saved.savedAt ? new Date(saved.savedAt).toLocaleString('fr-FR') : 'date inconnue';
   if(confirm(`Une sauvegarde automatique a été trouvée (${when} — ${nWells} puits, ${nCp} points de contrôle), probablement laissée par une fermeture d'onglet ou un rechargement accidentel.\n\nLa restaurer ?`)){
     applyAppState(saved, {silent:true});
@@ -11382,7 +11476,7 @@ setInterval(scheduleAutosave, 45000);
 // des données est déjà connu à ce stade) et seulement s'il n'y a toujours rien à l'écran : un
 // utilisateur qui revient avec des données restaurées n'a pas besoin de revoir l'intro.
 try{
-  if(!localStorage.getItem('puits3d-tour-seen') && !hasAnyData()){
+  if(location.hash!==EXCHANGE_HASH && !localStorage.getItem('puits3d-tour-seen') && !hasAnyData()){
     setTimeout(()=> window.startTour(), 700);
   }
 }catch(err){}
@@ -11409,6 +11503,7 @@ try{
     el.dispatchEvent(new Event('change'));
   });
 })();
+receiveForages();
 </script>
 
 </body>
