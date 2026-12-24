@@ -21,6 +21,10 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 
 ![Coupe entre puits](docs/coupe.png)
 
+## Recevoir des forages d'un autre outil
+
+[Ore N Co](https://pat-guy.github.io/Ore_N_CO/) envoie ses forages ici d'un bouton. Tout autre outil peut faire de même avec un fichier JSON `geomodeler-forages`, ouvert par « Charger une sauvegarde » : forages (position, azimut, plongée), roche et teneurs de chaque échantillon, relief facultatif. La fonction `stateFromForages` en est la définition exacte.
+
 ## Limites
 
 - Les jeux de démonstration sont **synthétiques** ; une grille de points « sismiques » y complète les puits.
