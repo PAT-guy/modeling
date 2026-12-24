@@ -2,7 +2,7 @@
 
 Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucune donnée envoyée.
 
-**[Ouvrir l'outil](https://htmlpreview.github.io/?https://github.com/PAT-guy/modeling/blob/main/index.html)** — puis choisis une des quatre scènes.
+**[Ouvrir l'outil](https://pat-guy.github.io/modeling/)** — puis choisis une des quatre scènes.
 
 ![Anticlinal pétrolier](docs/vue-3d.png)
 
@@ -17,6 +17,7 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 - **Coupe 3D** : bloc tranché à l'angle voulu, faces pleines et nom de chaque couche
 - **Interpolation** : 13 méthodes, dont IDW, krigeage ordinaire, krigeage bayésien empirique et RBF
 - **Analyse** : coupe entre puits, isobathes, corrélation de puits, volumes et fourchettes P90–P50–P10
+- **Où forer ensuite** : carte d'incertitude (± en mètres), contrôle par validation croisée, et emplacements qui réduisent le plus le doute
 - **Export** : figure PNG, rapport, PDF, CSV, raster géoréférencé, Shapefile
 
 ![Coupe entre puits](docs/coupe.png)
