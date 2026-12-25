@@ -285,7 +285,7 @@ try{
   .scene-tile b{font-size:12.5px;padding:5px 9px 0;}
   .f .scene-tile span,.scene-tile span{font-size:11px;line-height:1.35;padding:0 9px;color:var(--paper-dim);text-transform:none;letter-spacing:0;}
   .empty-msg .scene-grid{width:min(560px,100%);}
-  .empty-msg .scene-grid{grid-template-columns:repeat(3,1fr);}
+  .empty-msg .scene-grid{grid-template-columns:repeat(4,1fr);width:min(720px,100%);}
   .f .scene-tile:last-child:nth-child(odd){grid-column:1/-1;}
   .f .scene-tile:last-child:nth-child(odd) svg{height:64px;}
   .empty-title{font-size:18px;color:var(--paper);margin-bottom:6px;}
@@ -532,6 +532,8 @@ try{
         <button class="scene-tile" onclick="loadDemoScene('fosse')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#d8cf9e"/><path d="M0 14H38V34H82V14H120V60H0Z" fill="#86b3cc"/><path d="M0 28H38V46H82V28H120V60H0Z" fill="#d9824a"/><path d="M0 42H38V56H82V42H120V60H0Z" fill="#a8596a"/><path d="M38 0V60M82 0V60" stroke="#c0283c" stroke-width="2"/></svg><b data-i18n="scene.fosse">Fossé d'effondrement</b><span data-i18n="scene.fosse.sub">Deux failles, un bloc descendu</span></button>
         <button class="scene-tile" onclick="loadDemoScene('nappe')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8c6f5c"/><path d="M0 16Q50 36 104 26Q50 56 0 34Z" fill="#4aa3df"/><path d="M0 46Q50 64 120 40V60H0Z" fill="#dfe3d6"/><path d="M20 31L48 38M42 33L48 38L41 40" stroke="#fff" stroke-width="2" fill="none"/></svg><b data-i18n="scene.nappe">Nappe captive</b><span data-i18n="scene.nappe.sub">De l'eau entre deux argiles</span></button>
         <button class="scene-tile" onclick="loadDemoScene('carriere')"><svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="60" fill="#e3d9b4"/><path d="M0 0H120V12L0 8Z" fill="#a08a5a"/><path d="M0 48H120V60H0Z" fill="#7b7f8a"/><path d="M18 0V16H28V32H38V46H84V32H94V16H104V0Z" fill="#10141a"/></svg><b data-i18n="scene.carriere">Carrière de calcaire</b><span data-i18n="scene.carriere.sub">Une fosse, ses gradins, son stérile</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('filon')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#7f9691"/><path d="M0 0H120V7H0Z" fill="#b59a68"/><path d="M0 44H62V54H120V60H0Z" fill="#a5828a"/><path d="M14 7H24L62 33V40ZM62 47V54L72 60H82Z" fill="#f2c230"/><path d="M62 0V60" stroke="#c8283c" stroke-width="2"/></svg><b data-i18n="scene.filon">Filon d'or</b><span data-i18n="scene.filon.sub">Un feuillet mince coupé par une faille</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('cheminee')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8b9fb0"/><path d="M0 40H120V60H0Z" fill="#b39a94"/><path d="M28 6H76L78 58H60Z" fill="#e8703a"/><path d="M0 0H120V6H0Z" fill="#a8b07a"/></svg><b data-i18n="scene.cheminee">Cheminée minéralisée</b><span data-i18n="scene.cheminee.sub">Un tube penché qui s'amincit</span></button>
       </div>
     </div>
     <div class="controls-grid">
@@ -971,6 +973,15 @@ try{
         <input type="text" id="newObName" placeholder="Ex. Amas Nord" style="background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:8px 9px;border-radius:3px;font-size:13px;font-family:inherit;">
       </div>
       <div class="f">
+        <span data-i18n="ob.shape">Type de gisement</span>
+        <select id="newObShape">
+          <option value="auto" data-i18n="ob.shapeAuto">Proposé par l'outil</option>
+          <option value="amas" data-i18n="ob.shapeBlob">Amas (boule, lentille)</option>
+          <option value="filon" data-i18n="ob.shapeVein">Filon (feuillet mince)</option>
+          <option value="cheminee" data-i18n="ob.shapePipe">Cheminée (tube)</option>
+        </select>
+      </div>
+      <div class="f">
         <span data-i18n="ob.indicatorMode">Indicateur minéralisé</span>
         <select id="newObIndicatorMode" onchange="onObIndicatorModeChange()">
           <option value="litho" data-i18n="ob.byLitho">Par lithologie</option>
@@ -1008,6 +1019,18 @@ try{
       <div class="f">
         <span data-i18n="ob.dip">Pendage (°)</span>
         <input type="number" id="newObDip" value="0" min="0" max="90" style="background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:8px 9px;border-radius:3px;font-size:13px;">
+      </div>
+      <div class="f">
+        <span data-i18n="ob.long">Allongement (1 = aucun, 4 = cigare)</span>
+        <input type="number" id="newObLong" value="1" min="1" max="10" step="0.5" style="background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:8px 9px;border-radius:3px;font-size:13px;">
+      </div>
+      <div class="f">
+        <span data-i18n="ob.longAz">Direction de l'allongement (°)</span>
+        <input type="number" id="newObLongAz" value="0" min="0" max="360" style="background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:8px 9px;border-radius:3px;font-size:13px;">
+      </div>
+      <div class="f">
+        <span data-i18n="ob.plunge">Plongement de l'allongement (°)</span>
+        <input type="number" id="newObPlunge" value="0" min="0" max="90" style="background:var(--ink);border:1px solid var(--line);color:var(--paper);padding:8px 9px;border-radius:3px;font-size:13px;">
       </div>
       <div class="f">
         <span data-i18n="ob.density">Densité (t/m³)</span>
@@ -1709,6 +1732,8 @@ try{
         <button class="scene-tile" onclick="loadDemoScene('fosse')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#d8cf9e"/><path d="M0 14H38V34H82V14H120V60H0Z" fill="#86b3cc"/><path d="M0 28H38V46H82V28H120V60H0Z" fill="#d9824a"/><path d="M0 42H38V56H82V42H120V60H0Z" fill="#a8596a"/><path d="M38 0V60M82 0V60" stroke="#c0283c" stroke-width="2"/></svg><b data-i18n="scene.fosse">Fossé d'effondrement</b><span data-i18n="scene.fosse.sub">Deux failles, un bloc descendu</span></button>
         <button class="scene-tile" onclick="loadDemoScene('nappe')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8c6f5c"/><path d="M0 16Q50 36 104 26Q50 56 0 34Z" fill="#4aa3df"/><path d="M0 46Q50 64 120 40V60H0Z" fill="#dfe3d6"/><path d="M20 31L48 38M42 33L48 38L41 40" stroke="#fff" stroke-width="2" fill="none"/></svg><b data-i18n="scene.nappe">Nappe captive</b><span data-i18n="scene.nappe.sub">De l'eau entre deux argiles</span></button>
         <button class="scene-tile" onclick="loadDemoScene('carriere')"><svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="60" fill="#e3d9b4"/><path d="M0 0H120V12L0 8Z" fill="#a08a5a"/><path d="M0 48H120V60H0Z" fill="#7b7f8a"/><path d="M18 0V16H28V32H38V46H84V32H94V16H104V0Z" fill="#10141a"/></svg><b data-i18n="scene.carriere">Carrière de calcaire</b><span data-i18n="scene.carriere.sub">Une fosse, ses gradins, son stérile</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('filon')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#7f9691"/><path d="M0 0H120V7H0Z" fill="#b59a68"/><path d="M0 44H62V54H120V60H0Z" fill="#a5828a"/><path d="M14 7H24L62 33V40ZM62 47V54L72 60H82Z" fill="#f2c230"/><path d="M62 0V60" stroke="#c8283c" stroke-width="2"/></svg><b data-i18n="scene.filon">Filon d'or</b><span data-i18n="scene.filon.sub">Un feuillet mince coupé par une faille</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('cheminee')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8b9fb0"/><path d="M0 40H120V60H0Z" fill="#b39a94"/><path d="M28 6H76L78 58H60Z" fill="#e8703a"/><path d="M0 0H120V6H0Z" fill="#a8b07a"/></svg><b data-i18n="scene.cheminee">Cheminée minéralisée</b><span data-i18n="scene.cheminee.sub">Un tube penché qui s'amincit</span></button>
       </div>
       <span data-i18n="empty.import">ou importe tes propres données dans « Données ».</span>
     </div>
@@ -2942,6 +2967,18 @@ const I18N = { fr:{}, en:{
   'ob.gridRes': 'Grid resolution',
   'ob.searchRadius': 'Search radius (m)',
   'ob.power': 'IDW exponent',
+  'ob.shape': 'Deposit type',
+  'ob.shapeAuto': 'Suggested by the tool',
+  'ob.shapeBlob': 'Blob (ball, lens)',
+  'ob.shapeVein': 'Vein (thin sheet)',
+  'ob.shapePipe': 'Pipe (tube)',
+  'ob.long': 'Elongation (1 = none, 4 = cigar)',
+  'ob.longAz': 'Elongation direction (°)',
+  'ob.plunge': 'Elongation plunge (°)',
+  'scene.filon': 'Gold vein',
+  'scene.filon.sub': 'A thin sheet cut by a fault',
+  'scene.cheminee': 'Mineralised pipe',
+  'scene.cheminee.sub': 'A leaning tube that narrows',
   'ob.flat': 'Flattening (1 = ball, 4 = lens)',
   'ob.azimuth': 'Dip azimuth (°)',
   'ob.dip': 'Dip (°)',
@@ -7985,7 +8022,7 @@ function applyAppState(state, opts){
     structuralVectors = state.structuralVectors || [];
     structuralVectorIdSeq = state.structuralVectorIdSeq || (structuralVectors.reduce((n,v)=>Math.max(n, parseInt((v.id||'V0').slice(1))||0), 0) + 1);
     Object.values(oreBodyMeshes).forEach(m=>{ if(m) scene.remove(m); });
-    oreBodyMeshes = {}; oreBodyVoxelCache = {};
+    oreBodyMeshes = {}; oreBodyVoxelCache = {}; oreNotes = {}; oreFits = {}; oreFaultSigs = {};
     oreBodies = state.oreBodies || [];
     oreBodyIdSeq = state.oreBodyIdSeq || (oreBodies.reduce((n,o)=>Math.max(n, parseInt((o.id||'B0').slice(1))||0), 0) + 1);
     center = state.center || {x:0,y:0};
@@ -8320,6 +8357,40 @@ const DEMO_SCENES = {
     },
     wells: [-250,-80,90,250].flatMap((y,j)=> [-360,-180,0,180,360].map((x,i)=>({name:`C${j+1}${'ABCDE'[i]}`, x:x+(j%2?18:-18), y, depth:95}))), step: 2,
   },
+  filon: {
+    title: ['Filon d\'or faillé', 'Faulted gold vein'],
+    text: ['Un <b>filon</b> d\'or d\'une douzaine de mètres, penté de 40° vers l\'est. Une <b>faille</b> l\'a coupé et a descendu sa moitié est de 70 m. L\'outil remet d\'abord les blocs à leur place, relie les passages riches, puis redescend le tout.',
+           'A gold <b>vein</b> about twelve metres thick, dipping 40° east. A <b>fault</b> cut it and dropped its eastern half by 70 m. The tool first puts the blocks back in place, links the rich intervals, then lowers them again.'],
+    W: 420, H: 280, exag: 1, view: [-0.45, 0.55, -1],
+    layers: [['Altérites', 'seal', '#b59a68', 1e-7, 0.25], ['Schistes', 'seal', '#7f9691', 1e-7, 0.12], ['Granite', 'seal', '#a5828a', 1e-7, 0.3]],
+    vol: {},
+    faults: [{name:'Faille', x:20, throwM:70}],
+    z(x, y){ return [500+4*ripple(x,y,0.01), 484+2*ripple(x,y,0.013), 250+0.12*x+5*ripple(x,y,0.011)-(x>20 ? 70 : 0), -30]; },
+    wells: [-200,-120,-40,40,120,200].flatMap((y,j)=> [-200,-140,-80,-20,50,110,170].map((u,i)=>{
+      const deep = 500-(470-0.84*(u+230)-(u>20 ? 70 : 0));
+      return {name:`F${j+1}${'ABCDEFG'[i]}`, x:u+0.466*deep, y, survey:[[0,25,270],[deep/0.906+45,25,270]]};
+    })), step: 3, phis: [0, 2e-5],
+    ore: {name:'Filon d\'or', color:'#f2c230', cutoff:2e-6, el:'Or', unit:'gt', price:8e7, density:2.8, searchRadius:150, gridRes:32, shape:'filon', faulted:true, litho:'Quartz aurifère'},
+    grade(x, y, z){
+      const d = (z+(x>20 ? 70 : 0)-(470-0.84*(x+230)+10*ripple(x,y,0.009)))*0.766, r2 = ((x+10)/235)**2+(y/225)**2, h = (12+3*ripple(x,y,0.017))*Math.sqrt(Math.max(0,1-r2*r2));
+      return r2<1 && Math.abs(d)<h/2 ? 7e-6+9e-6*(1-r2) : null;
+    },
+  },
+  cheminee: {
+    title: ['Cheminée minéralisée', 'Mineralised pipe'],
+    text: ['Une <b>cheminée</b> de brèche riche en cuivre : un tube penché qui s\'amincit vers le bas. L\'outil retrouve son axe et son rayon à chaque profondeur à partir des entrées et sorties des forages. Essaie « Exploiter » pour y dessiner une fosse.',
+           'A copper-rich breccia <b>pipe</b>: a leaning tube that narrows downwards. The tool finds its axis and its radius at every depth from where the holes enter and leave it. Try "Mining" to draw a pit on it.'],
+    W: 280, H: 230, exag: 1, view: [-0.45, 0.55, -1],
+    layers: [['Recouvrement', 'seal', '#a8b07a', 0.001, 0.22], ['Andésites', 'seal', '#8b9fb0', 0.001, 0.12], ['Granodiorite', 'seal', '#b39a94', 0.001, 0.25]],
+    vol: {},
+    z(x, y){ return [500+4*ripple(x,y,0.012), 480+2*ripple(x,y,0.014), 240+0.1*x+6*ripple(x,y,0.012), 20]; },
+    wells: [-110,-65,-20,25,70,115].flatMap((y,j)=> [-190,-135,-80,-25,30,85,140].map((x,i)=>({name:`P${j+1}${'ABCDEFG'[i]}`, x:x+(j%2?-14:14), y, survey:[[0,15,j%2?90:270],[450,15,j%2?90:270]]}))), step: 5, phis: [0, 0.022],
+    ore: {name:'Cheminée de cuivre', color:'#e8703a', cutoff:0.004, el:'Cuivre', price:9000, density:2.7, searchRadius:90, gridRes:32, shape:'cheminee', litho:'Brèche minéralisée'},
+    grade(x, y, z){
+      const l = 480-z, d = Math.hypot((x+60-0.22*l)*0.977, y-0.05*l), r = 88-0.13*l+4*ripple(x,z,0.02);
+      return l>0 && z>60 && d<r ? 0.007+0.014*(1-(d/r)**2) : null;
+    },
+  },
 };
 function buildDemoState(id){
   const d = DEMO_SCENES[id], cx = 650000, cy = 6650000;
@@ -8349,7 +8420,7 @@ function buildDemoState(id){
       if(p.z<b[n] || Math.abs(p.x)>d.W || Math.abs(p.y)>d.H) break;
       const g = d.grade ? d.grade(p.x,p.y,p.z) : null;
       const phi = g!==null ? g*(0.92+0.16*rnd()) : d.layers[l][3]*(0.82+0.36*rnd());
-      samples.push({z:md, phi:+phi.toFixed(4), perm: d.grade ? NaN : +Math.max(0.05, Math.exp(phi*32-2.5)*(0.7+0.6*rnd())).toFixed(2), litho: g!==null ? 'Sulfures massifs' : d.layers[l][0]});
+      samples.push({z:md, phi:+(phi<1e-4 ? phi.toPrecision(3) : phi.toFixed(4)), perm: d.grade ? NaN : +Math.max(0.05, Math.exp(phi*32-2.5)*(0.7+0.6*rnd())).toFixed(2), litho: g!==null ? d.ore.litho||'Sulfures massifs' : d.layers[l][0]});
     }
     ws[w.name] = {x:cx+w.x, y:cy+w.y, zt, samples};
     if(traj) ws[w.name].trajectory = traj;
@@ -8367,7 +8438,7 @@ function buildDemoState(id){
       else if(lims[l]) controls[k].top.push({x:cx+lims[l].x, y:cy+lims[l].y, val:lims[l].z});
     });
   });
-  const base = collectAppState().settings, phis = d.grade ? [0,0.06] : [0.02,0.28];
+  const base = collectAppState().settings, phis = d.phis ? d.phis : d.grade ? [0,0.06] : [0.02,0.28];
   return {
     kind:'puits3d-sauvegarde', version:2, savedAt:new Date().toISOString(),
     pasteCoords:'', pastePhi:'', pastePerm:'', pasteLitho:'', pasteReservoirs:'',
@@ -8377,7 +8448,7 @@ function buildDemoState(id){
     faults:(d.faults||[]).map((f,i)=>({id:'F'+(i+1), name:f.name, x1:cx+f.x, y1:cy-d.H*1.2, x2:cx+f.x, y2:cy+d.H*1.2, throwM:f.throwM, throwM2:null, invert:!!f.invert, active:true})),
     structuralVectors:(d.flows||[]).map(([x,z],i)=>({id:'V'+(i+1), name:'Écoulement '+(i+1), type:'flow', x:cx+x, y:cy-20, z, azimuth:90, dip:0, length:480, active:true})),
     oreBodies: d.ore ? [{id:'B1', name:d.ore.name, active:true, indicatorMode:'grade', indicatorLithos:[], gradeCutoff:d.ore.cutoff, gridRes:d.ore.gridRes, searchRadius:d.ore.searchRadius, power:3, density:d.ore.density,
-      el1Name:d.ore.el, el1Unit:'pct', price:d.ore.price, color:d.ore.color, renderMode:'isosurface', isoLevel:0.5, azimuth:d.ore.azimuth, dip:d.ore.dip, flat:d.ore.flat}] : [],
+      el1Name:d.ore.el, el1Unit:d.ore.unit||'pct', price:d.ore.price, color:d.ore.color, renderMode:'isosurface', shape:d.ore.shape||'amas', faulted:!!d.ore.faulted, isoLevel:0.5, azimuth:d.ore.azimuth, dip:d.ore.dip, flat:d.ore.flat}] : [],
     pit: d.pit ? Object.assign({}, PIT_DEFAULTS, d.pit, {poly:d.pit.poly.map(([x,y])=>[cx+x,cy+y]), mats:d.pit.mats.map(i=>ids[i])}) : null,
     center:{x:cx,y:cy}, centerIsSet:true, outlierWellNames:[],
     valueRanges:{phiMin:phis[0], phiMax:phis[1], permLogMin:-1, permLogMax:3},
@@ -8546,18 +8617,13 @@ function buildGroundModel(want){
   if(!ground) return null;
   const mats = [{id:'', name:tr2('Non modélisé','Not modelled'), color:'#5b5f66', density:2.5}];
   const beds = grids.map(({l,g})=>({g, high:sum(g.topYArr)/g.topYArr.length, m:mats.push({id:l.id, name:l.name, color:l.color, density:(layerVolParams[l.id]||{}).density||2.7})-1})).sort((a,b)=>b.high-a.high);
-  const fields = ores.map(ob=>{ const f = computeOreBodyField(ob); return f && {f, iso:ob.isoLevel!=null && isFinite(ob.isoLevel) ? ob.isoLevel : 0.5, m:mats.push({id:ob.id, name:ob.name, color:ob.color, density:ob.density||2.7, ore:ob, grade:f.avgGrade})-1}; }).filter(Boolean);
+  const fields = ores.map(ob=>{ const f = computeOreBodyField(ob); return f && {f, thin:!!f.vein, m:mats.push({id:ob.id, name:ob.name, color:ob.color, density:ob.density||2.7, ore:ob, grade:f.avgGrade})-1}; }).filter(Boolean);
   const box = {x0:Infinity,x1:-Infinity,y0:Infinity,y1:-Infinity}, grow = (x,y)=>{ box.x0=Math.min(box.x0,x); box.x1=Math.max(box.x1,x); box.y0=Math.min(box.y0,y); box.y1=Math.max(box.y1,y); };
   if(beds.length) beds.forEach(({g})=>{ const n = g.worldXArr.length-1; grow(g.worldXArr[0],g.worldYArr[0]); grow(g.worldXArr[n],g.worldYArr[n]); });
   else { Object.values(wells).forEach(w=>grow(w.x,w.y)); const pad = 0.1*Math.hypot(box.x1-box.x0,box.y1-box.y0); box.x0-=pad; box.x1+=pad; box.y0-=pad; box.y1+=pad; }
-  const oreAt = (o,x,y,v) => { // champ d'indicateur, interpolé entre les 8 coins de sa maille
-    const f = o.f, a = (x-f.minX)/f.cellSizeReal.x, b = (y-f.minY)/f.cellSizeReal.y, d = (v-f.minV)/f.cellSizeReal.v;
-    if(!(a>=0 && b>=0 && d>=0 && a<f.nx && b<f.ny && d<f.nz)) return 0;
-    const i = Math.floor(a), j = Math.floor(b), k = Math.floor(d), sx = f.nx+1, sy = sx*(f.ny+1); let s = 0;
-    for(let c=0;c<8;c++){ const di = c&1, dj = c>>1&1, dk = c>>2, w = (di?a-i:1-a+i)*(dj?b-j:1-b+j)*(dk?d-k:1-d+k), q = f.corners[(i+di)+(j+dj)*sx+(k+dk)*sy]; if(isFinite(q)) s += w*q; }
-    return s;
-  };
-  const column = (x,y) => {
+  // jx, jy : petit décalage du point de lecture, pour qu'un filon plus mince que la maille ne soit
+  // ni manqué ni compté deux fois.
+  const column = (x,y,jx=0,jy=0) => {
     if(x<box.x0 || x>box.x1 || y<box.y0 || y>box.y1) return null;
     const g = ground.at(x,y);
     if(!isFinite(g)) return null;
@@ -8572,16 +8638,7 @@ function buildGroundModel(want){
     });
     if(!seen) return null;
     segs.push({top:cur, btm:-Infinity, m:0});
-    fields.forEach(o=>{
-      const f = o.f, vTop = Math.min(g, f.minV+f.nz*f.cellSizeReal.v), n = f.nz*2, dv = (vTop-f.minV)/n;
-      if(!(dv>0) || x<f.minX || y<f.minY || x>f.minX+f.nx*f.cellSizeReal.x || y>f.minY+f.ny*f.cellSizeReal.y) return;
-      let from = null;
-      for(let k=0;k<=n;k++){
-        const on = k<n && oreAt(o,x,y,f.minV+(k+0.5)*dv)>=o.iso;
-        if(on && from===null) from = f.minV+k*dv;
-        if(!on && from!==null){ putSegment(segs, from, f.minV+k*dv, o.m); from = null; }
-      }
-    });
+    fields.forEach(o=> oreSpans(o.f, x+(o.thin?jx:0), y+(o.thin?jy:0)).forEach(([b,t])=> putSegment(segs, b, t, o.m)));
     return segs;
   };
   const M = {sig, ground, mats, box, column};
@@ -8641,7 +8698,7 @@ function computePit(p){
   for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
     const k = j*nx+i, x = x0+(i+0.5)*c, y = y0+(j+0.5)*c;
     raw[k] = p.floor+stairHeight(polyDistance(p.poly,x,y),p); proj[k] = x*ux+y*uy;
-    cols[k] = raw[k]<M.high ? M.column(x,y) : null;
+    cols[k] = raw[k]<M.high ? M.column(x, y, ((k*0.754877666)%1-0.5)*c, ((k*0.569840291)%1-0.5)*c) : null;
     if(cols[k]){ if(cols[k][0].top>raw[k]) dugAll++; } else if(raw[k]<M.high-(M.high-p.floor)*0.3) outside++;
   }
   const useful = M.mats.map((m,i)=> i>0 && p.mats.includes(m.id));
@@ -8751,6 +8808,15 @@ function applyPit(){
   Object.values(layerMeshes).forEach(m=>{ if(m) m.traverse(o=> digMaterial(o.material)); });
   if(cutFace) cutFace.traverse(o=> digMaterial(o.material));
   Object.values(oreBodyMeshes).forEach(m=>{ if(m) digMaterial(m.material); }); // pas ses copies « pochoir », qui servent à boucher la coupe
+}
+function drawOreProfile(ctx, ds, at, px, py){
+  if(verticalMode!=='ngf') return;
+  oreBodies.forEach(ob=>{
+    const c = oreBodyVoxelCache[ob.id];
+    if(!ob.active || !c || !(c.vein || c.corners)) return;
+    ctx.fillStyle = ob.color||'#c96b3f';
+    for(let i=0;i+1<ds.length;i++){ const q = at((ds[i]+ds[i+1])/2), x = px(ds[i]), w = px(ds[i+1])-x+0.6; oreSpans(c,q.x,q.y).forEach(([b,t])=>ctx.fillRect(x, py(t), w, Math.max(1.5, py(b)-py(t)))); }
+  });
 }
 function drawPitProfile(ctx, ds, at, px, py, hi){
   if(!pit) return;
@@ -9565,7 +9631,7 @@ const MC_TRI_TABLE = [
 8,9,6,8,6,7,9,1,6,11,6,3,1,3,6,-1,
 0,9,1,11,6,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
 7,8,0,7,0,6,3,11,0,11,6,0,-1,-1,-1,-1,
-7,6,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+7,11,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
 7,6,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
 3,0,8,11,7,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
 0,1,9,11,7,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
@@ -9753,6 +9819,7 @@ let oreBodyIdSeq = 1;
 let oreBodyMeshes = {};      // { [id]: THREE.InstancedMesh }
 let oreBodyVoxelCache = {};  // { [id]: {cells:[{cx,cy,cv}], cellSizeReal:{x,y,v}, avgGrade, count} }
 let oreBodiesVisible = true;
+let oreNotes = {}, oreFits = {}; // [id] : pourquoi une forme n'a pas pu être construite ; accord de chaque forme avec les forages
 
 window.onObIndicatorModeChange = function(){
   const isGrade = document.getElementById('newObIndicatorMode').value==='grade';
@@ -9775,11 +9842,14 @@ window.onObRenderModeChange = function(){
 // Distance « géologique » : un gisement est plus continu dans son plan qu'en travers. L'écart
 // perpendiculaire au plan (azimut du pendage, pendage) compte `flat` fois plus.
 function oreDistance(ob){
-  const flat = ob.flat>1 ? ob.flat : 1;
-  if(flat===1) return (dx,dy,dv) => Math.hypot(dx,dy,dv);
+  const flat = ob.flat>1 ? ob.flat : 1, long = ob.long>1 ? ob.long : 1;
+  if(flat===1 && long===1) return (dx,dy,dv) => Math.hypot(dx,dy,dv);
+  // Allongement : le long de cet axe (direction, plongement), les distances comptent `long` fois moins.
+  const la = (ob.longAz||0)*Math.PI/180, lp = (ob.plunge||0)*Math.PI/180, q = 1-1/(long*long);
+  const lx = Math.cos(lp)*Math.sin(la), ly = Math.cos(lp)*Math.cos(la), lv = -Math.sin(lp);
   const a = (ob.azimuth||0)*Math.PI/180, d = (ob.dip||0)*Math.PI/180;
   const nx = Math.sin(d)*Math.sin(a), ny = Math.sin(d)*Math.cos(a), nv = Math.cos(d), k = flat*flat-1;
-  return (dx,dy,dv) => { const p = dx*nx+dy*ny+dv*nv; return Math.sqrt(dx*dx+dy*dy+dv*dv+k*p*p); };
+  return (dx,dy,dv) => { const p = dx*nx+dy*ny+dv*nv, l = dx*lx+dy*ly+dv*lv; return Math.sqrt(Math.max(0, dx*dx+dy*dy+dv*dv+k*p*p-q*l*l)); };
 }
 // gradeField : teneur lue par le corps, la première (phi) ou la seconde (perm) mesurée.
 function oreSamples(ob){
@@ -9857,14 +9927,305 @@ function oreRange(tagged, g, ob, threshold){
   const q = a => { a.sort((x,y)=>x-y); return {p90:a[RUNS*0.1], p50:a[RUNS*0.5], p10:a[RUNS*0.9]}; };
   return {vol:q(vol), metal:q(metal)};
 }
-function computeOreBodyVoxels(ob){
-  const all = oreSamples(ob);
-  const tagged = all.map(s=>{
-    let ind;
-    if(ob.indicatorMode==='grade') ind = (isFinite(s.phi) && s.phi>=ob.gradeCutoff) ? 1 : 0;
-    else ind = (s.litho && ob.indicatorLithos.includes(s.litho)) ? 1 : 0;
-    return {well:s.well, x:s.x, y:s.y, v:s.v, phi:s.phi, ind};
+/* ---------- formes de gisement : amas, filon, cheminée ----------
+   Chaque forme rend la même chose : une coque fermée, un volume et, sous un point du sol, les
+   intervalles d'altitude minéralisés (oreSpans). Fosse et coupe ne lisent que ces intervalles.
+   Failles : les échantillons sont remis à leur place d'avant (altitude + rejet), la forme est
+   construite là, puis chaque bloc redescend de son rejet. Failles verticales, rejet vertical. */
+const ORE_SHAPES = {amas:['Amas (boule, lentille)','Blob (ball, lens)'], filon:['Filon (feuillet mince)','Vein (thin sheet)'], cheminee:['Cheminée (tube)','Pipe (tube)']};
+const oreFaults = ob => ob.faulted ? activeFaults() : [];
+function oreTagged(ob){
+  const fs = oreFaults(ob);
+  return oreSamples(ob).map(s=>{
+    const ind = ob.indicatorMode==='grade' ? (isFinite(s.phi) && s.phi>=ob.gradeCutoff ? 1 : 0) : (s.litho && ob.indicatorLithos.includes(s.litho) ? 1 : 0);
+    return {well:s.well, x:s.x, y:s.y, v:s.v+faultThrowAt(fs,s.x,s.y), phi:s.phi, ind};
   }).filter(s=>isFinite(s.x) && isFinite(s.y) && isFinite(s.v));
+}
+// Rejet prolongé d'un bloc de faille, même pour un point juste de l'autre côté.
+const blockThrow = (fs,sig,x,y) => { const k = sig.split(','); return fs.reduce((t,f,i)=> t+(k[i]==='-1' ? faultThrowValueAt(f,x,y) : 0), 0); };
+const oreNoteText = k => ({
+  few:tr2('Il faut au moins 3 forages minéralisés pour cette forme.','This shape needs at least 3 mineralised holes.'),
+  line:tr2('Les traversées sont alignées : impossible d\'orienter le filon. Ajoute un forage hors de la ligne, ou recrée le corps en donnant son pendage.','The crossings lie on one line: the vein cannot be oriented. Add a hole off the line, or rebuild the body with a dip.')})[k];
+const meanGrade = pts => { const g = pts.filter(t=>t.ind===1 && isFinite(t.phi)); return g.length ? g.reduce((s,t)=>s+t.phi,0)/g.length : null; };
+
+// Passages minéralisés de chaque forage : entrée et sortie à mi-chemin entre deux mesures. Une ou
+// deux mesures pauvres au milieu ne coupent pas un passage.
+function oreRuns(pts){
+  const by = new Map(), runs = [];
+  pts.forEach(p=>{ if(!by.has(p.well)) by.set(p.well, []); by.get(p.well).push(p); });
+  by.forEach((ss,well)=>{
+    const mid = (i,j)=>{ const a = ss[i], b = ss[j]||ss[i]; return [(a.x+b.x)/2,(a.y+b.y)/2,(a.v+b.v)/2]; };
+    for(let i=0;i<ss.length;i++){
+      if(!ss[i].ind) continue;
+      let end = i; for(let j=i+1;j<ss.length && j-end<=3;j++) if(ss[j].ind) end = j;
+      const a = mid(i,i-1), b = mid(end,end+1);
+      runs.push({well, a, b, len:Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), open:[i===0, end===ss.length-1]}); i = end;
+    }
+  });
+  return {runs, by};
+}
+// Axes principaux d'un nuage 3D (Jacobi), du plus long au plus court.
+function principalAxes(P){
+  const c = [0,1,2].map(k=>P.reduce((s,p)=>s+p[k],0)/P.length), A = [0,1,2].map(i=>[0,1,2].map(j=>P.reduce((s,p)=>s+(p[i]-c[i])*(p[j]-c[j]),0)/P.length)), V = [[1,0,0],[0,1,0],[0,0,1]];
+  for(let it=0;it<30;it++) [[0,1],[0,2],[1,2]].forEach(([p,q])=>{
+    if(Math.abs(A[p][q])<1e-14*(A[p][p]+A[q][q]+1e-300)) return;
+    const th = (A[q][q]-A[p][p])/(2*A[p][q]), t = (th<0?-1:1)/(Math.abs(th)+Math.sqrt(th*th+1)), co = 1/Math.sqrt(t*t+1), si = t*co;
+    for(let k=0;k<3;k++){ const a = A[k][p], b = A[k][q]; A[k][p] = co*a-si*b; A[k][q] = si*a+co*b; }
+    for(let k=0;k<3;k++){ const a = A[p][k], b = A[q][k]; A[p][k] = co*a-si*b; A[q][k] = si*a+co*b; const u = V[k][p], v = V[k][q]; V[k][p] = co*u-si*v; V[k][q] = si*u+co*v; }
+  });
+  const o = [0,1,2].sort((i,j)=>A[j][j]-A[i][i]);
+  return {c, axes:o.map(k=>[V[0][k],V[1][k],V[2][k]]), val:o.map(k=>Math.max(0,A[k][k]))};
+}
+const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Surface souple passant par des points {s,t,val}. smooth : plaque mince (surface courbe),
+// sinon rappel linéaire (épaisseurs, qui ne doivent pas s'envoler entre les forages).
+function planeInterpolator(P, smooth){
+  const n = P.length, L = Math.max(...P.map(p=>Math.hypot(p.s-P[0].s,p.t-P[0].t)))||1, m = smooth ? 3 : 1;
+  const ker = d => smooth ? (d>0 ? d*d*Math.log(d) : 0) : -d, low = p => smooth ? [1,(p.s-P[0].s)/L,(p.t-P[0].t)/L] : [1];
+  const A = P.map((p,i)=> P.map((q,j)=> ker(Math.hypot(p.s-q.s,p.t-q.t)/L)+(i===j ? (smooth?1e-4:-1e-4) : 0)).concat(low(p)));
+  for(let k=0;k<m;k++) A.push(P.map(p=>low(p)[k]).concat(new Array(m).fill(0)));
+  const w = n>=m ? solveLinearSystem(A, P.map(p=>p.val).concat(new Array(m).fill(0))) : null, mean = P.reduce((a,p)=>a+p.val,0)/n;
+  if(!w) return () => mean;
+  return (s,t)=>{ let z = 0; for(let i=0;i<n;i++) z += w[i]*ker(Math.hypot(s-P[i].s,t-P[i].t)/L); low({s,t}).forEach((q,k)=>z += w[n+k]*q); return z; };
+}
+
+/* ----- filon : deux parois calculées dans le plan même du filon -----
+   s = direction, t = vers l'aval-pendage, n = travers. Marche pour un filon raide, courbe ou
+   renversé, et garde son épaisseur même si elle est bien plus fine que les blocs. */
+function fitVein(ob, pts, frame){
+  const {runs, by} = oreRuns(pts), per = new Map();
+  runs.forEach(r=>{ r.c = r.a.map((v,k)=>(v+r.b[k])/2); per.set(r.well, (per.get(r.well)||[]).concat(r)); });
+  if(per.size<3) return {error:'few'};
+  let pick = [...per.values()].map(l=>l.reduce((a,b)=>b.len>a.len?b:a)), F = frame;
+  if(!F){
+    for(let it=0;it<5;it++){
+      const q = principalAxes(pick.map(r=>r.c)); let n = q.axes[2];
+      if(ob.dip>0){ const a = (ob.azimuth||0)*Math.PI/180, d = ob.dip*Math.PI/180; n = [Math.sin(d)*Math.sin(a), Math.sin(d)*Math.cos(a), Math.cos(d)]; }
+      else if(!(q.val[1]>0.004*q.val[0])) return {error:'line'};
+      if(n[2]<0) n = n.map(v=>-v);
+      const h = Math.hypot(n[0],n[1]), s = h>1e-6 ? [n[1]/h,-n[0]/h,0] : [1,0,0];
+      let t = [n[1]*s[2]-n[2]*s[1], n[2]*s[0]-n[0]*s[2], n[0]*s[1]-n[1]*s[0]]; if(t[2]>0) t = t.map(v=>-v);
+      F = {o:q.c, n, s, t};
+      const off = r => Math.abs(dot3(r.c.map((v,k)=>v-F.o[k]), F.n));
+      pick = [...per.values()].map(l=>l.reduce((a,b)=> off(b)-b.len<off(a)-a.len ? b : a));
+    }
+  } else { const off = r => Math.abs(dot3(r.c.map((v,k)=>v-F.o[k]), F.n)); pick = [...per.values()].map(l=>l.reduce((a,b)=> off(b)-b.len<off(a)-a.len ? b : a)); }
+  const to = p => { const d = [p[0]-F.o[0],p[1]-F.o[1],p[2]-F.o[2]]; return [dot3(d,F.s),dot3(d,F.t),dot3(d,F.n)]; };
+  const hits = pick.map(r=>{ const a = to(r.a), b = to(r.b), e = Math.abs(a[2]-b[2]); return {s:(a[0]+b[0])/2, t:(a[1]+b[1])/2, m:(a[2]+b[2])/2, e, ok:e>0.15*r.len}; }).filter(h=>h.ok).slice(0,150);
+  if(hits.length<3) return {error:'few'};
+  const mid = planeInterpolator(hits.map(h=>({s:h.s,t:h.t,val:h.m})), true), thick = planeInterpolator(hits.map(h=>({s:h.s,t:h.t,val:h.e})), false);
+  const e0 = 0.3*Math.min(...hits.map(h=>h.e)), e1 = 1.2*Math.max(...hits.map(h=>h.e));
+  // Forages stériles : là où ils percent la surface du filon, il est absent.
+  const miss = [];
+  by.forEach((ss,well)=>{
+    if(per.has(well)) return;
+    let last = null;
+    for(const p of ss){ const q = to([p.x,p.y,p.v]), h = q[2]-mid(q[0],q[1]); if(last && (h<0)!==(last.h<0)){ miss.push({s:(q[0]+last.q[0])/2, t:(q[1]+last.q[1])/2}); break; } last = {q,h}; }
+  });
+  const near = hits.map((a,i)=> Math.min(...hits.map((b,j)=> i===j ? Infinity : Math.hypot(a.s-b.s,a.t-b.t)))).sort((a,b)=>a-b);
+  const pad = Math.max(1e-6, Math.min(ob.searchRadius>0?ob.searchRadius:300, near[near.length>>1]/2)), hull = convexHull(hits.map(h=>[h.s,h.t]));
+  // Le filon se biseaute à mi-distance des forages stériles, et une demi-maille de forage au-delà des derniers bons.
+  const at = (s,t) => {
+    let g = 0, w = 0, dh = Infinity;
+    for(const h of hits){ const d2 = (h.s-s)**2+(h.t-t)**2; if(d2<dh) dh = d2; g += Math.pow(d2+1e-9,-1.5); }
+    for(const h of miss) w += Math.pow((h.s-s)**2+(h.t-t)**2+1e-9,-1.5);
+    const edge = Math.min(1, 4*(g/(g+w)-0.5)), out = 1-(hull.length>2 ? polyDistance(hull,s,t) : Math.sqrt(dh))/pad;
+    if(!(edge>0) || !(out>0) || dh>(ob.searchRadius>0?ob.searchRadius:300)**2) return {m:mid(s,t), e:0};
+    return {m:mid(s,t), e:Math.min(e1,Math.max(e0,thick(s,t)))*Math.sqrt(edge*Math.min(1,out))};
+  };
+  return {F, at, hits, miss, pad, wells:per.size, skipped:runs.length-hits.length, inside:p=>{ const q = to([p.x,p.y,p.v]), r = at(q[0],q[1]); return Math.abs(q[2]-r.m)<r.e/2; }};
+}
+function veinGrid(V, N){
+  const ss = V.hits.map(h=>h.s), ts = V.hits.map(h=>h.t), s0 = Math.min(...ss)-V.pad*1.05, s1 = Math.max(...ss)+V.pad*1.05, t0 = Math.min(...ts)-V.pad*1.05, t1 = Math.max(...ts)+V.pad*1.05;
+  const ds = (s1-s0)/N, dt = (t1-t0)/N, W = N+1, m = new Float64Array(W*W), e = new Float64Array(W*W); let vol = 0;
+  for(let j=0;j<W;j++) for(let i=0;i<W;i++){ const r = V.at(s0+i*ds,t0+j*dt), rim = i===0||j===0||i===N||j===N; m[j*W+i] = r.m; e[j*W+i] = rim ? 0 : r.e; vol += e[j*W+i]*ds*dt; }
+  return {N, W, s0, t0, ds, dt, m, e, vol};
+}
+function oreBootstrap(pts, volumeOf, base, runs){
+  const by = new Map(); pts.forEach(p=>{ if(!by.has(p.well)) by.set(p.well, []); by.get(p.well).push(p); });
+  const names = [...by.keys()], g0 = meanGrade(pts), vol = [], metal = [];
+  if([...by.values()].filter(l=>l.some(p=>p.ind)).length<4 || !(base>0)) return null;
+  let seed = 12345; const rnd = () => { seed = (seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  for(let r=0;r<runs;r++){
+    const set = [...new Set(names.map(()=>names[Math.floor(rnd()*names.length)]))], q = set.flatMap(n=>by.get(n)), v = volumeOf(q);
+    if(!(v>0)) continue;
+    vol.push(v/base); metal.push(g0>0 ? v/base*(meanGrade(q)||0)/g0 : 0);
+  }
+  if(vol.length<runs/2) return null;
+  const q = a => { a.sort((x,y)=>x-y); const k = f => a[Math.floor(f*(a.length-1))]; return {p90:k(0.1), p50:k(0.5), p10:k(0.9)}; };
+  return {vol:q(vol), metal:q(metal)};
+}
+function veinBody(ob, pts, fs){
+  const V = fitVein(ob, pts); if(V.error) return V;
+  const G = veinGrid(V, 72), coarse = veinGrid(V, 22).vol, n = V.F.n;
+  const range = oreBootstrap(pts, q=>{ const v = fitVein(ob, q, V.F); return v.error ? 0 : veinGrid(v,22).vol; }, coarse, 60);
+  let sum = 0, k = 0; G.e.forEach(e=>{ if(e>0){ sum += e; k++; } });
+  const az = Math.round((Math.atan2(n[0],n[1])*180/Math.PI+360)%360), dip = Math.round(Math.acos(Math.min(1,n[2]))*180/Math.PI);
+  return {vein:V, grid:G, faults:fs, volume:G.vol, count:k, wells:V.wells, cellSizeReal:{x:G.ds,y:G.dt,v:sum/k}, avgGrade:meanGrade(pts), range, az, dip, thickness:sum/k,
+    shapeText:()=>tr2(`filon penté de ${dip}° vers ${az}°, ${(sum/k).toFixed(1)} m d'épaisseur moyenne`,`vein dipping ${dip}° towards ${az}°, ${(sum/k).toFixed(1)} m mean thickness`)+(V.skipped>0 ? tr2(`, ${V.skipped} passage(s) hors du filon ignoré(s)`,`, ${V.skipped} interval(s) off the vein ignored`) : '')};
+}
+function veinTriangles(c){
+  const {N, W, s0, t0, ds, dt, m, e} = c.grid, {o, n, s, t} = c.vein.F, fs = c.faults, out = [];
+  const at = (i,j,h) => { const k = j*W+i, a = s0+i*ds, b = t0+j*dt, d = m[k]+h*e[k]/2; return [o[0]+a*s[0]+b*t[0]+d*n[0], o[1]+a*s[1]+b*t[1]+d*n[1], o[2]+a*s[2]+b*t[2]+d*n[2]]; };
+  const sig = new Array(N*N).fill('');
+  if(fs.length) for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const a = at(i,j,0), b = at(i+1,j+1,0); sig[j*N+i] = faultSignature(fs,(a[0]+b[0])/2,(a[1]+b[1])/2); }
+  const put = (g,...P) => P.forEach(p=> out.push(p[0], p[1], p[2]-(g ? blockThrow(fs,g,p[0],p[1]) : 0)));
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){
+    const q = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+    if(!q.some(([a,b])=>e[b*W+a]>0)) continue;
+    const g = sig[j*N+i], T = q.map(([a,b])=>at(a,b,1)), B = q.map(([a,b])=>at(a,b,-1));
+    put(g, T[0],T[1],T[2], T[0],T[2],T[3], B[0],B[2],B[1], B[0],B[3],B[2]);
+    // Paroi de faille : ferme la coque entre deux blocs décalés.
+    [[i,j-1],[i+1,j],[i,j+1],[i-1,j]].forEach(([a,b],k)=>{ if(a<0||b<0||a>=N||b>=N || sig[b*N+a]===g) return; const l = (k+1)%4; put(g, T[k],B[k],B[l], T[k],B[l],T[l]); });
+  }
+  return out;
+}
+
+/* ----- cheminée : axe incliné et rayon variable ----- */
+function fitPipe(pts, start){
+  const {runs} = oreRuns(pts), ore = pts.filter(p=>p.ind);
+  if(new Set(runs.map(r=>r.well)).size<3) return {error:'few'};
+  const step = Math.max(1, Math.ceil(pts.length/1500)), use = pts.filter((p,i)=>i%step===0).map(p=>[p.x,p.y,p.v,p.ind]), oreP = ore.map(p=>[p.x,p.y,p.v]);
+  const walls = runs.flatMap(r=>[r.open[0]?null:r.a, r.open[1]?null:r.b]).filter(Boolean), Q = principalAxes(oreP);
+  const O = start ? start.O : Q.c, size = start ? start.size : Math.sqrt(Q.val[0]+Q.val[1]+Q.val[2])||1;
+  const axis = (u0,p) => { // direction u0 inclinée de p[2], p[3] ; centre décalé de p[0], p[1]
+    const a = Math.abs(u0[2])<0.9 ? [0,0,1] : [1,0,0]; let e1 = [u0[1]*a[2]-u0[2]*a[1],u0[2]*a[0]-u0[0]*a[2],u0[0]*a[1]-u0[1]*a[0]]; const h = Math.hypot(...e1); e1 = e1.map(v=>v/h);
+    const e2 = [u0[1]*e1[2]-u0[2]*e1[1],u0[2]*e1[0]-u0[0]*e1[2],u0[0]*e1[1]-u0[1]*e1[0]];
+    let u = [0,1,2].map(k=>u0[k]+p[2]*e1[k]+p[3]*e2[k]); const L = Math.hypot(...u); u = u.map(v=>v/L);
+    return {u, c:[0,1,2].map(k=>O[k]+size*(p[0]*e1[k]+p[1]*e2[k])), r:size*Math.exp(p[4]), k:p[5]};
+  };
+  const polar = (A,q) => { const x = q[0]-A.c[0], y = q[1]-A.c[1], z = q[2]-A.c[2], l = x*A.u[0]+y*A.u[1]+z*A.u[2]; return [l, Math.sqrt(Math.max(0,x*x+y*y+z*z-l*l))]; };
+  const ends = A => { let a = Infinity, b = -Infinity; for(const q of oreP){ const l = (q[0]-A.c[0])*A.u[0]+(q[1]-A.c[1])*A.u[1]+(q[2]-A.c[2])*A.u[2]; if(l<a) a = l; if(l>b) b = l; } return [a,b]; };
+  const cost = u0 => p => { // points mal classés et parois mal placées, écarts lointains plafonnés
+    const A = axis(u0,p), [l0,l1] = ends(A), S = 0.1*size*size; let c = 0;
+    const R = l => Math.max(0.02*size, A.r+A.k*l), rob = g => g*g/(g*g+S);
+    for(const q of use){ const [l,d] = polar(A,q); if(!q[3] && (l<l0||l>l1)) continue; const g = R(l)-d; if(q[3] ? g<0 : g>0) c += rob(g); }
+    let w = 0; for(const q of walls){ const [l,d] = polar(A,q); const g = R(l)-d; w += rob(g>0 ? Math.max(0,Math.min(g, l-l0, l1-l)) : g); } // entrée par le sommet ou le pied : pas une paroi
+    return c/oreP.length*step+2*w/(walls.length||1);
+  };
+  const r0 = Math.log(0.5*Math.sqrt(Q.val[1]+Q.val[2])/size*1.6||0.3), tries = start ? [[start.u0,start.p]] : [Q.axes[0],[0,0,-1],Q.axes[1]].map(u=>[u,[0,0,0,0,r0,0]]);
+  let best = null;
+  tries.forEach(([u0,p])=>{ const f = cost(u0), r = simplex(f, p, [0.15,0.15,0.2,0.2,0.25,0.1], start ? 90 : 260); if(!best || r.f<best.f) best = {f:r.f, p:r.x, u0}; });
+  if(!start){ const r = simplex(cost(best.u0), best.p, [0.05,0.05,0.05,0.05,0.08,0.04], 260); best.p = r.x; best.f = r.f; }
+  const A = axis(best.u0,best.p), [l0,l1] = ends(A), K = 7, H = (l1-l0)/(K-1)||1, line = l => Math.max(0.02*size, A.r+A.k*l);
+  // Rayon ajusté niveau par niveau sur les parois réellement recoupées.
+  const nodes = Array.from({length:K}, (_,i)=>{ const L = l0+i*H; let s = 0, w = 1; walls.forEach(q=>{ const [l,d] = polar(A,q), k = Math.max(0,1-Math.abs(l-L)/(1.5*H)); if(Math.abs(d-line(l))<Math.min(0.6*line(l), d<line(l) ? Math.min(l-l0,l1-l) : Infinity)){ s += k*(d-line(l)); w += k; } }); return line(L)+s/w; });
+  const R = l => { const k = Math.max(0,Math.min(K-1.000001,(l-l0)/H)), i = Math.floor(k); return nodes[i]*(1-k+i)+nodes[i+1]*(k-i); };
+  let vol = 0; for(let i=0;i<200;i++) vol += Math.PI*R(l0+(i+0.5)*(l1-l0)/200)**2*(l1-l0)/200;
+  const depth = q => { const [l,d] = polar(A,q); return Math.min(R(l)-d, l-l0, l1-l); };
+  return {A, l0, l1, R, vol, depth, inside:p=>depth([p.x,p.y,p.v])>0, wells:new Set(runs.map(r=>r.well)).size, start:{O,size,u0:best.u0,p:best.p}};
+}
+function simplex(f, x0, step, iter){ // Nelder-Mead
+  let S = [x0].concat(x0.map((_,i)=>x0.map((v,k)=>k===i ? v+step[k] : v))).map(x=>({x,f:f(x)}));
+  for(let it=0;it<iter;it++){
+    S.sort((a,b)=>a.f-b.f);
+    const n = x0.length, w = S[n], c = x0.map((_,k)=>S.slice(0,n).reduce((s,p)=>s+p.x[k],0)/n), go = t => { const x = c.map((v,k)=>v+t*(w.x[k]-v)); return {x,f:f(x)}; };
+    const r = go(-1);
+    if(r.f<S[0].f){ const e = go(-2); S[n] = e.f<r.f ? e : r; }
+    else if(r.f<S[n-1].f) S[n] = r;
+    else { const k = go(r.f<w.f ? -0.5 : 0.5); if(k.f<Math.min(w.f,r.f)) S[n] = k; else S = S.map((p,i)=>{ if(!i) return p; const x = p.x.map((v,k)=>(v+S[0].x[k])/2); return {x,f:f(x)}; }); }
+  }
+  return S.sort((a,b)=>a.f-b.f)[0];
+}
+function pipeBody(ob, pts, fs){
+  const P = fitPipe(pts); if(P.error) return P;
+  const lo = [Infinity,Infinity,Infinity], hi = lo.map(v=>-v);
+  for(let i=0;i<=20;i++){ const l = P.l0+i*(P.l1-P.l0)/20, r = P.R(l); for(let k=0;k<3;k++){ const w = r*Math.sqrt(Math.max(0,1-P.A.u[k]**2)), c = P.A.c[k]+l*P.A.u[k]; lo[k] = Math.min(lo[k],c-w); hi[k] = Math.max(hi[k],c+w); } }
+  const cell = Math.cbrt((hi[0]-lo[0])*(hi[1]-lo[1])*(hi[2]-lo[2])/50000), n = [0,1,2].map(k=>Math.max(4,Math.ceil((hi[k]-lo[k])/cell)+2)), [nx,ny,nz] = n;
+  const min = [0,1,2].map(k=>(lo[k]+hi[k])/2-n[k]*cell/2), corners = new Float64Array((nx+1)*(ny+1)*(nz+1));
+  for(let k=0;k<=nz;k++) for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) corners[i+j*(nx+1)+k*(nx+1)*(ny+1)] = i===0||j===0||k===0||i===nx||j===ny||k===nz ? 0 : 0.5+Math.max(-0.5,Math.min(0.5,P.depth([min[0]+i*cell,min[1]+j*cell,min[2]+k*cell])/(4*cell)));
+  const u = P.A.u[2]>0 ? P.A.u.map(v=>-v) : P.A.u, lean = Math.round(Math.acos(Math.min(1,-u[2]))*180/Math.PI), az = Math.round((Math.atan2(u[0],u[1])*180/Math.PI+360)%360), up = P.A.u[2]>0;
+  const rTop = P.R(up?P.l1:P.l0), rLow = P.R(up?P.l0:P.l1);
+  return {corners, nx, ny, nz, minX:min[0], minY:min[1], minV:min[2], cellSizeReal:{x:cell,y:cell,v:cell}, faults:fs, iso:0.5, volume:P.vol, count:Math.max(1,Math.round(P.vol/cell**3)), pipe:P, wells:P.wells, avgGrade:meanGrade(pts), lean, az, rTop, rLow,
+    range:oreBootstrap(pts, q=>{ const r = fitPipe(q,P.start); return r.error ? 0 : r.vol; }, P.vol, 40),
+    shapeText:()=>tr2(`cheminée ${lean<3 ? 'verticale' : `inclinée de ${lean}° vers ${az}°`}, rayon ${rTop.toFixed(0)} m en haut et ${rLow.toFixed(0)} m en bas`,`pipe ${lean<3 ? 'vertical' : `leaning ${lean}° towards ${az}°`}, radius ${rTop.toFixed(0)} m at top and ${rLow.toFixed(0)} m at bottom`)};
+}
+
+/* ----- lecture commune ----- */
+// Intervalles d'altitude minéralisés sous (x,y), [[bas, haut], …].
+function oreSpans(c, x, y){
+  const T = faultThrowAt(c.faults, x, y), out = [];
+  const add = (b,t) => { b -= T; t -= T; if(!(t>b)) return; const l = out[out.length-1]; if(l && b<=l[1]+1e-6 && t>=l[0]-1e-6){ l[0] = Math.min(l[0],b); l[1] = Math.max(l[1],t); } else out.push([b,t]); };
+  if(c.vein){ // m et e sont linéaires entre deux nœuds : intersections exactes, sans pas de lecture
+    const {o, n, s, t} = c.vein.F, {N, W, s0, t0, ds, dt, m, e} = c.grid, dx = x-o[0], dy = y-o[1], a = (dx*s[0]+dy*s[1]-s0)/ds, i = Math.floor(a), f = a-i;
+    if(!(a>=0 && i<N)) return out;
+    const M = j => m[j*W+i]*(1-f)+m[j*W+i+1]*f, E = j => (e[j*W+i]*(1-f)+e[j*W+i+1]*f)/2, h0 = dx*n[0]+dy*n[1], p0 = dx*t[0]+dy*t[1];
+    if(Math.abs(t[2])<1e-6){
+      const b = (p0-t0)/dt, j = Math.floor(b), g = b-j; if(!(b>=0 && j<N)) return out;
+      const q = M(j)*(1-g)+M(j+1)*g, w = E(j)*(1-g)+E(j+1)*g; if(w>0) add(o[2]+(q-w-h0)/n[2], o[2]+(q+w-h0)/n[2]);
+      return out;
+    }
+    for(let j=N-1;j>=0;j--){ // du bas vers le haut
+      const e0 = E(j), e1 = E(j+1); if(!(e0>0||e1>0)) continue;
+      const v0 = (t0+j*dt-p0)/t[2], v1 = (t0+(j+1)*dt-p0)/t[2], h = [h0+n[2]*v0-M(j), h0+n[2]*v1-M(j+1)]; let lo = 0, hi = 1;
+      [[e0-h[0],e1-h[1]],[e0+h[0],e1+h[1]]].forEach(([p,q])=>{ if(p<0 && q<0){ hi = -1; return; } if(p<0) lo = Math.max(lo,p/(p-q)); else if(q<0) hi = Math.min(hi,p/(p-q)); });
+      if(hi>lo) add(o[2]+Math.min(v0+lo*(v1-v0),v0+hi*(v1-v0)), o[2]+Math.max(v0+lo*(v1-v0),v0+hi*(v1-v0)));
+    }
+    return out.sort((p,q)=>p[0]-q[0]);
+  }
+  const a = (x-c.minX)/c.cellSizeReal.x, b = (y-c.minY)/c.cellSizeReal.y, i = Math.floor(a), j = Math.floor(b), f = a-i, g = b-j, sx = c.nx+1, sy = sx*(c.ny+1);
+  if(!(a>=0 && b>=0 && i<c.nx && j<c.ny)) return out;
+  const at = k => { let s = 0; [[0,0,(1-f)*(1-g)],[1,0,f*(1-g)],[0,1,(1-f)*g],[1,1,f*g]].forEach(([p,q,w])=>{ const v = c.corners[i+p+(j+q)*sx+k*sy]; if(isFinite(v)) s += w*v; }); return s; };
+  let p = at(0);
+  for(let k=0;k<c.nz;k++){
+    const q = at(k+1), lo = p>=c.iso ? 0 : (c.iso-p)/(q-p), hi = q>=c.iso ? 1 : (p-c.iso)/(p-q);
+    if(p>=c.iso || q>=c.iso) add(c.minV+(k+lo)*c.cellSizeReal.v, c.minV+(k+hi)*c.cellSizeReal.v);
+    p = q;
+  }
+  return out;
+}
+// Coque d'un champ, en mètres. Avec des failles : une coque fermée par bloc, coupée net sur la faille.
+function fieldTriangles(c){
+  const {corners, nx, ny, nz, faults:fs, iso} = c, W = nx+1, out = [], X = i=>c.minX+i*c.cellSizeReal.x, Y = j=>c.minY+j*c.cellSizeReal.y;
+  if(!fs.length){ const t = marchingCubes(corners,nx,ny,nz,iso); for(let i=0;i<t.length;i+=3) out.push(X(t[i]),Y(t[i+1]),c.minV+t[i+2]*c.cellSizeReal.v); return out; }
+  const sig = []; for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) sig.push(faultSignature(fs,X(i),Y(j)));
+  [...new Set(sig)].forEach(g=>{
+    const own = corners.map((v,k)=> sig[k%(W*(ny+1))]===g ? v : 0), t = marchingCubes(own,nx,ny,nz,iso);
+    for(let q=0;q<t.length;q+=3){
+      let x = t[q], y = t[q+1]; const z = t[q+2], ax = Math.abs(x-Math.round(x))>1e-9 ? 0 : Math.abs(y-Math.round(y))>1e-9 ? 1 : 2;
+      if(ax<2){
+        const p0 = ax ? [Math.round(x),Math.floor(y)] : [Math.floor(x),Math.round(y)], p1 = ax ? [p0[0],p0[1]+1] : [p0[0]+1,p0[1]], on = p => sig[p[1]*W+p[0]]===g, val = p => { const v = corners[p[0]+p[1]*W+Math.round(z)*W*(ny+1)]; return isFinite(v) ? v : 0; };
+        if(on(p0)!==on(p1)){
+          const [A,B] = on(p0) ? [p0,p1] : [p1,p0], a = val(A), b = val(B); let lo = 0, hi = 1;
+          for(let r=0;r<24;r++){ const m = (lo+hi)/2; if(faultSignature(fs,X(A[0]+m*(B[0]-A[0])),Y(A[1]+m*(B[1]-A[1])))===g) lo = m; else hi = m; }
+          const s = Math.min(lo, b<iso ? (a-iso)/(a-b) : 1); x = A[0]+s*(B[0]-A[0]); y = A[1]+s*(B[1]-A[1]);
+        }
+      }
+      const wx = X(x), wy = Y(y); out.push(wx, wy, c.minV+z*c.cellSizeReal.v-blockThrow(fs,g,wx,wy));
+    }
+  });
+  return out;
+}
+
+/* ----- quel type de gisement ? ----- */
+// On cache tour à tour un huitième des forages, on construit chaque forme avec les autres et on
+// regarde si elle retrouve le minerai caché : part commune entre minerai prédit et minerai réel.
+function scoreOreShapes(ob){
+  const pts = oreTagged(ob), ore = new Set(pts.filter(p=>p.ind).map(p=>p.well)), names = [...new Set(pts.map(p=>p.well))];
+  if(ore.size<4) return null;
+  const order = names.filter(n=>ore.has(n)).concat(names.filter(n=>!ore.has(n))), fold = new Map(order.map((n,i)=>[n,i%Math.min(8,ore.size)])), F = Math.min(8,ore.size);
+  const T = {amas:[0,0], filon:[0,0], cheminee:[0,0]}, dist = oreDistance(ob), rad = ob.searchRadius>0 ? ob.searchRadius : 300, pow = (ob.power>0 ? ob.power : 2)/1, thin = Math.max(1, Math.ceil(pts.length/2500));
+  for(let k=0;k<F;k++){
+    const train = pts.filter(p=>fold.get(p.well)!==k), test = pts.filter((p,i)=>fold.get(p.well)===k && (p.ind || i%thin===0)), keep = train.filter((p,i)=>p.ind || i%thin===0);
+    const V = fitVein(ob, train), P = fitPipe(train);
+    const says = {amas:p=>{ let w = 0, v = 0; for(const t of keep){ const d = dist(t.x-p.x,t.y-p.y,t.v-p.v); if(d>rad) continue; const q = Math.pow(Math.max(d,1e-6),-pow)*(t.ind ? 1 : thin); w += q; if(t.ind) v += q; } return w>0 && v/w>=0.5; }, filon:V.error ? ()=>false : V.inside, cheminee:P.error ? ()=>false : P.inside};
+    test.forEach(p=> Object.keys(T).forEach(s=>{ const y = says[s](p), w = p.ind ? 1 : thin; if(y && p.ind) T[s][0]++; if(y || p.ind) T[s][1] += w; }));
+  }
+  return Object.fromEntries(Object.entries(T).map(([s,[a,b]])=>[s, b ? a/b : 0]));
+}
+function bestOreShape(ob){
+  const s = oreFits[ob.id] = scoreOreShapes(ob);
+  if(!s){ delete oreFits[ob.id]; return 'amas'; }
+  return Object.keys(s).reduce((a,b)=> s[b]>s[a]+0.01 ? b : a);
+}
+const oreFitText = id => tr2('Minerai retrouvé dans des forages cachés : ','Ore recovered in hidden holes: ')+Object.entries(oreFits[id]).map(([k,v])=>`${tr2(...ORE_SHAPES[k]).split(' (')[0]} <b>${Math.round(v*100)} %</b>`).join(' · ');
+function changeOre(id, f){ const ob = oreBodies.find(o=>o.id===id); if(!ob) return; pushUndoSnapshot(); f(ob); rebuildOreBody(ob); renderOreBodyList(); renderOreBodyStatsPanel(); scheduleAutosave(); }
+window.setOreShape = (id,s) => changeOre(id, ob=>{ ob.shape = s; });
+window.setOreFaulted = (id,on) => changeOre(id, ob=>{ ob.faulted = on; });
+window.proposeOreShape = id => changeOre(id, ob=>{ ob.shape = bestOreShape(ob); if(!oreFits[id]) alert(tr2('Il faut au moins 4 forages minéralisés pour comparer les formes.','At least 4 mineralised holes are needed to compare shapes.')); });
+
+function computeOreBodyVoxels(ob){
+  const tagged = oreTagged(ob), fs = oreFaults(ob);
 
   const ore = tagged.filter(t=>t.ind===1);
   if(ore.length===0) return null;
@@ -9890,7 +10251,7 @@ function computeOreBodyVoxels(ob){
           wsum += w; vsum += w*t.ind;
         }
         if(wsum<=0) continue;
-        if(vsum/wsum >= 0.5) cells.push({cx,cy,cv});
+        if(vsum/wsum >= 0.5) cells.push({cx,cy,cv:cv-faultThrowAt(fs,cx,cy)});
       }
     }
   }
@@ -9906,13 +10267,13 @@ function computeOreBodyVoxels(ob){
 // sous le niveau iso (stérile), pas comme un trou : contrairement au modèle de blocs, une surface
 // continue ne peut pas représenter une absence de donnée.
 function computeOreBodyField(ob){
-  const all = oreSamples(ob);
-  const tagged = all.map(s=>{
-    let ind;
-    if(ob.indicatorMode==='grade') ind = (isFinite(s.phi) && s.phi>=ob.gradeCutoff) ? 1 : 0;
-    else ind = (s.litho && ob.indicatorLithos.includes(s.litho)) ? 1 : 0;
-    return {well:s.well, x:s.x, y:s.y, v:s.v, phi:s.phi, ind};
-  }).filter(s=>isFinite(s.x) && isFinite(s.y) && isFinite(s.v));
+  const tagged = oreTagged(ob), fs = oreFaults(ob);
+  delete oreNotes[ob.id];
+  if(ob.shape==='filon' || ob.shape==='cheminee'){
+    const r = ob.shape==='filon' ? veinBody(ob, tagged, fs) : pipeBody(ob, tagged, fs);
+    if(r.error){ oreNotes[ob.id] = r.error; return null; }
+    return r;
+  }
 
   const ore = tagged.filter(t=>t.ind===1);
   if(ore.length===0) return null;
@@ -9961,7 +10322,7 @@ function computeOreBodyField(ob){
     }
   }
   const avgGrade = ore.reduce((s,t)=>s+(isFinite(t.phi)?t.phi:0),0) / ore.filter(t=>isFinite(t.phi)).length;
-  return {corners, nx, ny, nz, minX, minY, minV, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, range: insideCells>0 ? oreRange(tagged, grid, ob, isoLevel) : null, count:insideCells};
+  return {corners, nx, ny, nz, minX, minY, minV, cellSizeReal, avgGrade: isFinite(avgGrade)?avgGrade:null, range: insideCells>0 ? oreRange(tagged, grid, ob, isoLevel) : null, count:insideCells, faults:fs, iso:isoLevel};
 }
 
 function placeOreBodyInstances(ob){
@@ -9994,19 +10355,15 @@ function placeOreBodyInstances(ob){
 function placeOreBodyIsosurface(ob){
   if(oreBodyMeshes[ob.id]){ scene.remove(oreBodyMeshes[ob.id]); delete oreBodyMeshes[ob.id]; }
   const cache = oreBodyVoxelCache[ob.id];
-  if(!scene || !cache || !cache.corners) return;
-  const isoLevel = (ob.isoLevel!=null && isFinite(ob.isoLevel)) ? ob.isoLevel : 0.5;
-  const tri = marchingCubes(cache.corners, cache.nx, cache.ny, cache.nz, isoLevel);
+  if(!scene || !cache || !(cache.corners || cache.vein)) return;
+  const tri = cache.vein ? veinTriangles(cache) : fieldTriangles(cache);
   if(tri.length===0) return;
   const SCALE_XY = 1/500, SCALE_Z = (1/500)*exag;
   const positions = new Float32Array(tri.length);
   for(let i=0;i<tri.length;i+=3){
-    const worldX = cache.minX + tri[i]*cache.cellSizeReal.x;
-    const worldY = cache.minY + tri[i+1]*cache.cellSizeReal.y;
-    const worldV = cache.minV + tri[i+2]*cache.cellSizeReal.v;
-    positions[i]   = -(worldX-center.x)*SCALE_XY;
-    positions[i+1] = worldV*SCALE_Z;
-    positions[i+2] = (worldY-center.y)*SCALE_XY;
+    positions[i]   = -(tri[i]-center.x)*SCALE_XY;
+    positions[i+1] = tri[i+2]*SCALE_Z;
+    positions[i+2] = (tri[i+1]-center.y)*SCALE_XY;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -10045,22 +10402,33 @@ function capOreBody(ob, on, group, R){
   cap.renderOrder = 2;
   group.add(cap);
 }
-function rebuildOreBody(ob){
-  if(ob.renderMode==='isosurface'){
+const oreSmooth = ob => ob.renderMode==='isosurface' || ob.shape==='filon' || ob.shape==='cheminee';
+const oreFaultSig = ob => ob.faulted ? JSON.stringify(activeFaults()) : '';
+let oreFaultSigs = {};
+// Une faille ajoutée, déplacée ou masquée change les corps qu'elle décale.
+function refreshFaultedOre(){
+  const stale = oreBodies.filter(ob=> ob.id in oreFaultSigs && oreFaultSigs[ob.id]!==oreFaultSig(ob));
+  if(!stale.length) return;
+  stale.forEach(ob=>rebuildOreBody(ob, true));
+  renderOreBodyList(); renderOreBodyStatsPanel();
+}
+function rebuildOreBody(ob, quiet){
+  oreFaultSigs[ob.id] = oreFaultSig(ob);
+  if(oreSmooth(ob)){
     oreBodyVoxelCache[ob.id] = computeOreBodyField(ob);
     placeOreBodyIsosurface(ob);
   } else {
     oreBodyVoxelCache[ob.id] = computeOreBodyVoxels(ob);
     placeOreBodyInstances(ob);
   }
-  buildCutFace();
+  if(quiet!==true) buildCutFace();
 }
 function repositionOreBody(ob){
-  if(ob.renderMode==='isosurface') placeOreBodyIsosurface(ob);
+  if(oreSmooth(ob)) placeOreBodyIsosurface(ob);
   else placeOreBodyInstances(ob);
   buildCutFace();
 }
-window.rebuildAllOreBodies = function(){ oreBodies.forEach(rebuildOreBody); renderOreBodyStatsPanel(); }
+window.rebuildAllOreBodies = function(){ oreBodies.forEach(ob=>rebuildOreBody(ob)); renderOreBodyStatsPanel(); }
 window.repositionAllOreBodies = function(){ oreBodies.forEach(repositionOreBody); buildDrillMarkers(); }
 
 window.addOreBody = function(){
@@ -10084,7 +10452,10 @@ window.addOreBody = function(){
   const num = (k,def) => { const v = parseFloat(document.getElementById(k).value); return isFinite(v) ? v : def; };
   const id = 'B'+(oreBodyIdSeq++);
   const ob = {id, name, active:true, indicatorMode, indicatorLithos, gradeCutoff, gridRes, searchRadius, power, density, el1Name, el1Unit, price, color, renderMode, isoLevel,
-    flat: Math.max(1, num('newObFlat',1)), azimuth: num('newObAzimuth',0), dip: num('newObDip',0)};
+    flat: Math.max(1, num('newObFlat',1)), azimuth: num('newObAzimuth',0), dip: num('newObDip',0),
+    long: Math.max(1, num('newObLong',1)), longAz: num('newObLongAz',0), plunge: num('newObPlunge',0), faulted: activeFaults().length>0};
+  const shape = document.getElementById('newObShape').value;
+  ob.shape = shape==='auto' ? bestOreShape(ob) : shape;
   oreBodies.push(ob);
   rebuildOreBody(ob);
   renderOreBodyList();
@@ -10117,7 +10488,7 @@ window.deleteOreBody = function(id){
   if(!confirm('Supprimer le corps minéralisé "'+ob.name+'" ?')) return;
   pushUndoSnapshot();
   if(oreBodyMeshes[id]){ scene.remove(oreBodyMeshes[id]); delete oreBodyMeshes[id]; }
-  delete oreBodyVoxelCache[id];
+  delete oreBodyVoxelCache[id]; delete oreFaultSigs[id];
   oreBodies = oreBodies.filter(o=>o.id!==id);
   renderOreBodyList();
   renderOreBodyStatsPanel();
@@ -10130,12 +10501,18 @@ function renderOreBodyList(){
     : oreBodies.map(ob=>{
       const cache = oreBodyVoxelCache[ob.id];
       const desc = !cache ? 'aucun bloc (indicateur introuvable dans les données)'
-        : (ob.renderMode==='isosurface' ? `surface lisse (~${cache.count} cellule(s) sous la coque)` : `${cache.count} bloc(s)`);
+        : cache.shapeText ? tr2(`${cache.wells} forages traversent`,`${cache.wells} holes cross it`) : (ob.renderMode==='isosurface' ? `surface lisse (~${cache.count} cellule(s) sous la coque)` : `${cache.count} bloc(s)`);
       return `
       <div class="layer-item">
         <button class="btn-toggle ${ob.active?'active':''}" onclick="toggleOreBody('${ob.id}')" style="flex:1 1 auto;">${escapeHtml(ob.name)} — ${desc}</button>
         <button class="btn-ghost layer-mini-btn" onclick="renameOreBody('${ob.id}')" title="Renommer">✎</button>
         <button class="btn-ghost layer-mini-btn" onclick="deleteOreBody('${ob.id}')" title="Supprimer">🗑</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px;font-size:12.5px;">
+        <select onchange="setOreShape('${ob.id}',this.value)" aria-label="${tr2('Type de gisement','Deposit type')}" style="width:auto;">${Object.entries(ORE_SHAPES).map(([k,t])=>`<option value="${k}" ${(ob.shape||'amas')===k?'selected':''}>${tr2(...t)}</option>`).join('')}</select>
+        <button class="btn-ghost layer-mini-btn" onclick="proposeOreShape('${ob.id}')">${tr2('Proposer le type','Suggest type')}</button>
+        ${activeFaults().length || ob.faulted ? `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" ${ob.faulted?'checked':''} onchange="setOreFaulted('${ob.id}',this.checked)">${tr2('Décalé par les failles','Offset by faults')}</label>` : ''}
+        ${oreFits[ob.id] ? `<div class="note" style="margin:0;flex-basis:100%;">${oreFitText(ob.id)}</div>` : ''}
       </div>`;
     }).join('');
 }
@@ -10145,7 +10522,7 @@ function renderOreBodyList(){
 function oreBodySummaries(){
   return oreBodies.filter(ob=> ob.active && oreBodyVoxelCache[ob.id] && oreBodyVoxelCache[ob.id].count>0).map(ob=>{
     const cache = oreBodyVoxelCache[ob.id], cs = cache.cellSizeReal;
-    const volume_m3 = cache.count*cs.x*cs.y*cs.v;
+    const volume_m3 = cache.volume!=null ? cache.volume : cache.count*cs.x*cs.y*cs.v;
     const vol = computeVolumetrics(volume_m3, cache.avgGrade, {fluid:'ore', density:ob.density}, null);
     return {ob, cache, volume_m3, tonnage_t:vol.tonnage_t, metal_t:vol.metal_t, range:cache.range,
       value: vol.metal_t!=null && ob.price>0 ? vol.metal_t*ob.price : null};
@@ -10161,12 +10538,12 @@ function renderOreBodyStatsPanel(){
   const sums = new Map(oreBodySummaries().map(s=>[s.ob.id,s]));
   el.innerHTML = oreBodies.filter(ob=>ob.active).map(ob=>{
     const s = sums.get(ob.id);
-    if(!s) return card(`<b>${escapeHtml(ob.name)}</b><div class="note" style="margin-top:6px;">Aucun bloc construit : vérifie la lithologie ou le seuil de teneur, ou augmente la portée de recherche.</div>`);
+    if(!s) return card(`<b>${escapeHtml(ob.name)}</b><div class="note" style="margin-top:6px;">${oreNotes[ob.id] ? oreNoteText(oreNotes[ob.id]) : `Aucun bloc construit : vérifie la lithologie ou le seuil de teneur, ou augmente la portée de recherche.`}</div>`);
     const cs = s.cache.cellSizeReal, el1 = escapeHtml(ob.el1Name), t = v=>formatVolume(v,'t');
-    const coarse = Math.max(cs.x,cs.y) > (ob.searchRadius>0?ob.searchRadius:300);
+    const coarse = !s.cache.shapeText && Math.max(cs.x,cs.y) > (ob.searchRadius>0?ob.searchRadius:300);
     return card(`
       <span style="width:10px;height:10px;border-radius:2px;background:${ob.color};display:inline-block;"></span> <b>${escapeHtml(ob.name)}</b>
-      <div style="font-size:11.5px;color:var(--paper-dim);font-family:'SF Mono',monospace;margin-top:6px;">${s.cache.count} blocs de ${cs.x.toFixed(0)}×${cs.y.toFixed(0)}×${cs.v.toFixed(1)} m · volume ${formatVolume(s.volume_m3)} · ${el1} moy. ${s.cache.avgGrade!=null?formatGrade(s.cache.avgGrade, ob.el1Unit):'—'}</div>
+      <div style="font-size:11.5px;color:var(--paper-dim);font-family:'SF Mono',monospace;margin-top:6px;">${s.cache.shapeText ? s.cache.shapeText() : `${s.cache.count} blocs de ${cs.x.toFixed(0)}×${cs.y.toFixed(0)}×${cs.v.toFixed(1)} m`} · volume ${formatVolume(s.volume_m3)} · ${el1} moy. ${s.cache.avgGrade!=null?formatGrade(s.cache.avgGrade, ob.el1Unit):'—'}</div>
       <div style="margin-top:6px;"><b>Tonnage</b> : ${t(s.tonnage_t)}${s.metal_t!=null?` · <b>${el1} contenu</b> ≈ ${t(s.metal_t)}`:''}</div>
       ${s.value!=null?`<div style="margin-top:4px;">💰 <b>Valeur en place</b> ≈ ${formatMoney(s.value)}</div>`:''}
       ${s.range?`<div style="margin-top:6px;"><b>P90 – P50 – P10</b><br>Tonnage : ${three(s.tonnage_t,s.range.vol,t)}${s.metal_t!=null?`<br>${el1} : ${three(s.metal_t,s.range.metal,t)}`:''}${s.value!=null?`<br>Valeur : ${three(s.value,s.range.metal,formatMoney)}`:''}</div>`
@@ -10877,6 +11254,7 @@ function refreshActiveReservoirs(){
     if(layerMeshes[id]){ scene.remove(layerMeshes[id]); layerMeshes[id] = null; }
   });
   if(!scene) return;
+  refreshFaultedOre();
   const messages = [];
   const ranges = [];
   let anyActive = false, anyFailed = false, anyPinched = false;
@@ -11130,6 +11508,7 @@ function drawSection(canvas, W, H, names, shown){
     rows.forEach(r=>{ if(isFinite(r.top) && isFinite(r.btm)) run.push(r); else flush(); });
     flush();
   });
+  drawOreProfile(ctx, ds, at, px, py);
   drawPitProfile(ctx, ds, at, px, py, hi);
   names.forEach((n,i)=>{
     const w = wells[n], tr = w.trajectory && w.trajectory.length>1 ? w.trajectory : null;
@@ -11286,10 +11665,14 @@ function drillPoints(target){
   return pts;
 }
 // Zone étudiée : l'enveloppe des forages, agrandie d'un dixième. Au-delà, ce serait deviner.
-function drillZone(pts){
-  const s = pts.map(p=>[p.x,p.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cross = (o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+function convexHull(list){
+  const s = list.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cross = (o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
   const half = list => { const h = []; list.forEach(p=>{ while(h.length>1 && cross(h[h.length-2],h[h.length-1],p)<=0) h.pop(); h.push(p); }); h.pop(); return h; };
-  let hull = half(s).concat(half(s.slice().reverse()));
+  return half(s).concat(half(s.slice().reverse()));
+}
+function drillZone(pts){
+  const s = pts.map(p=>[p.x,p.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  let hull = convexHull(s);
   const xs = hull.map(p=>p[0]), ys = hull.map(p=>p[1]), w = Math.max(...xs)-Math.min(...xs), h = Math.max(...ys)-Math.min(...ys);
   let area = 0; hull.forEach((p,i)=>{ const q = hull[(i+1)%hull.length]; area += p[0]*q[1]-q[0]*p[1]; });
   const cx = xs.reduce((a,b)=>a+b,0)/xs.length, cy = ys.reduce((a,b)=>a+b,0)/ys.length, d = Math.hypot(w,h);
@@ -12189,7 +12572,7 @@ renderAssistant();
 // pour ne jamais modifier l'état de l'appli pendant la visite (voir tourPositionFor).
 const TOUR_STEPS = [
   { title:'Bienvenue dans GeoModeler', text:'Un outil de modélisation géologique 3D (réservoirs, interpolation géostatistique, failles, export) qui tourne entièrement dans ce fichier HTML — rien à installer, aucune donnée envoyée nulle part. Cette visite fait le tour des briques principales en une minute.' },
-  { selector:'#panelDonnees .scene-grid', title:'1. Charger des données', text:'Cinq scènes prêtes à explorer : un anticlinal pétrolier, un gisement, un fossé, une nappe et une carrière. Tes propres fichiers (CSV, Excel, LAS) s\'importent juste en dessous.' },
+  { selector:'#panelDonnees .scene-grid', title:'1. Charger des données', text:'Sept scènes prêtes à explorer : anticlinal pétrolier, gisement, fossé, nappe, carrière, filon et cheminée. Tes propres fichiers (CSV, Excel, LAS) s\'importent juste en dessous.' },
   { selector:'[data-target="panelReservoirs"]', title:'2. Construire les réservoirs', text:'Une fois les bornes toit/base collées ("Bornes des réservoirs"), active une couche ici pour l\'interpoler en volume 3D coloré par porosité, perméabilité, épaisseur ou fluide (huile/gaz/eau/minerai).' },
   { selector:'[data-target="panelInterp"]', title:'3. Choisir la méthode d\'interpolation', text:'Plus proche voisin, IDW, krigeage ou krigeage bayésien empirique (EBK) — avec variogramme expérimental ET un ajustement automatique par régression (portée/pépite/palier), pas juste une heuristique.' },
   { selector:'[data-target="panelCarte"]', title:'4. Carte 2D en isobathes', text:'Une carte en plan avec courbes de niveau, comme dans un logiciel de géomodélisation classique, pour lire la structure d\'une couche sans avoir à naviguer en 3D.' },
