@@ -1199,15 +1199,17 @@ try{
   <details class="panel" id="panelPit">
     <summary data-i18n="panel.pit">Carrière à ciel ouvert</summary>
     <div class="row">
-      <button class="btn" onclick="proposePit()" data-i18n="pit.propose">Proposer une fosse</button>
+      <button class="btn" onclick="optimisePit()" data-i18n="pit.optimise">Fosse la plus rentable</button>
+      <button class="btn-ghost" onclick="proposePit()" data-i18n="pit.propose">Proposer une fosse simple</button>
       <button class="btn-ghost" id="pitDrawBtn" onclick="togglePitDraw()" data-i18n="pit.draw">Dessiner le fond</button>
       <button class="btn-ghost" onclick="deletePit()" data-i18n="pit.delete">Supprimer</button>
     </div>
     <canvas id="pitCanvas" width="1280" height="1360" style="width:100%;max-width:640px;background:#0a0e11;border:1px solid var(--line);border-radius:3px;margin-top:8px;touch-action:none;"></canvas>
     <div class="note" id="pitStatus" role="status"></div>
     <div id="pitResult"></div>
+    <div id="pitShells"></div>
     <div class="f" id="pitPhaseRow" style="margin:12px 0;"><span id="pitPhaseLabel"></span><input type="range" id="pitPhase" min="0" max="100" value="100" oninput="onPitPhase()"></div>
-    <div class="f" style="margin-top:12px;"><span data-i18n="pit.useful">Matériaux vendus (le reste est du stérile)</span><div id="pitMats"></div></div>
+    <div class="f" style="margin-top:12px;"><span data-i18n="pit.useful">Matériaux vendus et prix (le reste est du stérile)</span><div id="pitMats"></div></div>
     <div class="controls-grid">
       <div class="f"><span data-i18n="pit.floor">Altitude du fond (m)</span><input type="number" id="pitFloor" step="1" onchange="onPitParam()"></div>
       <div class="f"><span data-i18n="pit.bench">Hauteur des gradins (m)</span><input type="number" id="pitBench" min="1" max="60" step="1" onchange="onPitParam()"></div>
@@ -1215,6 +1217,10 @@ try{
       <div class="f"><span data-i18n="pit.face">Pente des fronts (°)</span><input type="number" id="pitFace" min="20" max="89" step="1" onchange="onPitParam()"></div>
       <div class="f"><span data-i18n="pit.rate">Production (tonnes par an)</span><input type="number" id="pitRate" min="1" step="10000" onchange="onPitParam()"></div>
       <div class="f"><span data-i18n="pit.recovery">Part réellement vendue (%)</span><input type="number" id="pitRecovery" min="1" max="100" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.mineCost">Extraire une tonne de roche ($)</span><input type="number" id="pitMineCost" min="0" step="0.5" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.procCost">Traiter une tonne utile ($)</span><input type="number" id="pitProcCost" min="0" step="0.5" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.discount">Taux d'actualisation (%)</span><input type="number" id="pitDiscount" min="0" max="50" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.width">Largeur minimale du fond (m)</span><input type="number" id="pitWidth" min="0" max="500" step="5" onchange="onPitParam()"></div>
       <div class="f"><span data-i18n="pit.dir">Sens d'avancement</span><select id="pitDir" onchange="onPitParam()">
         <option value="90" data-i18n="pit.dirE">Ouest → Est</option><option value="270" data-i18n="pit.dirW">Est → Ouest</option>
         <option value="0" data-i18n="pit.dirN">Sud → Nord</option><option value="180" data-i18n="pit.dirS">Nord → Sud</option></select></div>
@@ -1222,7 +1228,7 @@ try{
     </div>
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="pitIn3D" checked onchange="buildCutFace()"><span data-i18n="pit.in3d">Creuser la fosse dans la vue 3D</span></label>
     <div class="row"><button class="btn-ghost" onclick="exportPit()" data-i18n="pit.csv">⬇ Tonnages par gradin (CSV)</button></div>
-    <div class="note" data-i18n-html="pit.note">Tu fixes le <b>fond</b>, l'outil remonte les gradins jusqu'au sol. Sur la carte, glisse un coin pour déplacer le contour ; les couleurs montrent l'épaisseur à enlever avant d'atteindre le matériau. « Bien connu » veut dire que l'épaisseur y est estimée à 25 % près d'après les forages. Pour importer un relief, crée une couche « Terrain » et colle son toit dans « Points de contrôle ». Étude préliminaire : ni piste d'accès, ni eau, ni stabilité des talus ne sont calculées, donc le stérile est un peu sous-estimé.</div>
+    <div class="note" data-i18n-html="pit.note">Tu fixes le <b>fond</b>, l'outil remonte les gradins jusqu'au sol. Sur la carte, glisse un coin pour déplacer le contour ; les couleurs montrent l'épaisseur à enlever avant d'atteindre le matériau. « Bien connu » veut dire que l'épaisseur y est estimée à 25 % près d'après les forages. Pour importer un relief, crée une couche « Terrain » et colle son toit dans « Points de contrôle ». « Fosse la plus rentable » cherche le contour qui laisse le plus gros bénéfice entre prix de vente et coûts, sans dépasser la pente des talus ni la zone modélisée ; la teneur est supposée égale partout dans un corps. Étude préliminaire : ni investissement de départ, ni piste d'accès, ni eau, ni stabilité des talus ne sont calculées, donc le stérile est un peu sous-estimé.</div>
   </details>
 
   <details class="panel" id="panelMeasure">
@@ -2904,10 +2910,15 @@ const I18N = { fr:{}, en:{
   'ribbon.mine.name': 'Mining',
   'tab.pit': 'Quarry',
   'panel.pit': 'Open-pit quarry',
-  'pit.propose': 'Suggest a pit',
+  'pit.optimise': 'Most profitable pit',
+  'pit.propose': 'Suggest a simple pit',
+  'pit.mineCost': 'Mining one tonne of rock ($)',
+  'pit.procCost': 'Processing one useful tonne ($)',
+  'pit.discount': 'Discount rate (%)',
+  'pit.width': 'Minimum floor width (m)',
   'pit.draw': 'Draw the floor',
   'pit.delete': 'Delete',
-  'pit.useful': 'Materials sold (the rest is waste)',
+  'pit.useful': 'Materials sold and price (the rest is waste)',
   'pit.floor': 'Floor elevation (m)',
   'pit.bench': 'Bench height (m)',
   'pit.berm': 'Berm width (m)',
@@ -2922,7 +2933,7 @@ const I18N = { fr:{}, en:{
   'pit.ground': 'Ground surface',
   'pit.in3d': 'Dig the pit in the 3D view',
   'pit.csv': '⬇ Tonnage per bench (CSV)',
-  'pit.note': 'You set the <b>floor</b>, the tool climbs the benches up to the ground. On the map, drag a corner to move the outline; colours show the thickness to strip before reaching the material. "Well known" means the thickness there is estimated within 25% from the drill holes. To import a relief, create a "Terrain" layer and paste its top in "Control points". Preliminary study: haul road, water and slope stability are not computed, so waste is slightly underestimated.',
+  'pit.note': 'You set the <b>floor</b>, the tool climbs the benches up to the ground. On the map, drag a corner to move the outline; colours show the thickness to strip before reaching the material. "Well known" means the thickness there is estimated within 25% from the drill holes. To import a relief, create a "Terrain" layer and paste its top in "Control points". "Most profitable pit" looks for the outline leaving the largest profit between sale price and costs, within the slope angle and the modelled area; grade is assumed uniform inside a body. Preliminary study: up-front investment, haul road, water and slope stability are not computed, so waste is slightly underestimated.',
   'scene.carriere': 'Limestone quarry',
   'scene.carriere.sub': 'A pit, its benches and its waste',
   'tab.section': 'Well-to-well section',
@@ -8562,7 +8573,7 @@ window.addEventListener('hashchange', receiveForages); // onglet déjà ouvert
    Une colonne = ce qu'on traverse sous un point du sol, de haut en bas, sans trou ni double
    compte : [{top, btm, mat}]. Le minerai remplace la couche qu'il traverse ; ce qui n'est décrit
    par aucune couche porte le matériau 0 (« non modélisé »), toujours stérile. */
-const PIT_DEFAULTS = {poly:[], floor:0, bench:15, berm:6, face:75, rate:200000, recovery:95, dir:90, ground:'auto', mats:[]};
+const PIT_DEFAULTS = {poly:[], floor:0, bench:15, berm:6, face:75, rate:200000, recovery:95, dir:90, ground:'auto', mats:[], auto:false, factor:1, mineCost:3, procCost:null, discount:8, width:20, prices:{}};
 let pit = null, pitHold = false, pitRun = null, groundModel = null, pitMesh = null, pitDraft = null, pitView = null, pitDrag = -1;
 const tr2 = (fr,en) => drillEN() ? en : fr;
 
@@ -8570,8 +8581,11 @@ function readPit(p){
   if(!p || !Array.isArray(p.poly)) return null;
   const n = (k,lo,hi) => { const v = Number(p[k]); return isFinite(v) && p[k]!=null ? Math.min(hi,Math.max(lo,v)) : PIT_DEFAULTS[k]; };
   const poly = p.poly.map(q=>[Number(q[0]),Number(q[1])]).filter(q=>isFinite(q[0])&&isFinite(q[1]));
-  return poly.length<3 ? null : {poly, floor:n('floor',-1e5,1e5), bench:n('bench',1,60), berm:n('berm',0,60), face:n('face',20,89), rate:n('rate',1,1e12), recovery:n('recovery',1,100), dir:n('dir',0,359),
-    ground:String(p.ground||'auto'), mats:(Array.isArray(p.mats)?p.mats:[]).map(String)};
+  const mats = (Array.isArray(p.mats)?p.mats:[]).map(String), prices = {};
+  Object.entries(p.prices||{}).forEach(([k,v])=>{ if(v!=null && v!=='' && isFinite(v) && v>=0) prices[k] = Number(v); });
+  const procCost = p.procCost!=null && p.procCost!=='' && isFinite(p.procCost) ? Math.min(1e6,Math.max(0,Number(p.procCost))) : mats.some(m=>m[0]==='B') ? 10 : 4;
+  return poly.length<3 && !p.auto ? null : {auto:!!p.auto, factor:n('factor',0.1,3), mineCost:n('mineCost',0,1e6), procCost, discount:n('discount',0,50), width:n('width',0,500), prices, poly, floor:n('floor',-1e5,1e5), bench:n('bench',1,60), berm:n('berm',0,60), face:n('face',20,89), rate:n('rate',1,1e12), recovery:n('recovery',1,100), dir:n('dir',0,359),
+    ground:String(p.ground||'auto'), mats};
 }
 function pointsSurface(pts){ // courbure minimale sur au plus 300 points
   const seen = new Set(), own = pts.filter(p=>{ const k = Math.round(p.x)+'_'+Math.round(p.y); if(seen.has(k)) return false; seen.add(k); return true; });
@@ -8686,23 +8700,35 @@ function knownness(mat){
   const hits = pts.map(p=>p.val).filter(v=>v>0).sort((a,b)=>a-b), half = (hits[hits.length>>1]||0)/2;
   return (x,y)=>{ if(!zone(x,y)) return false; const r = drillPredict(m,pts,m.L,x,y,m.u), sd = Math.sqrt(r.v*m.sill); return mat.ore ? normalCdf((r.mean-half)/(sd+1e-9))>0.8 : sd<=0.25*Math.max(0,r.mean); };
 }
+const jitterColumn = (M,k,x,y,c) => M.column(x, y, ((k*0.754877666)%1-0.5)*c, ((k*0.569840291)%1-0.5)*c);
+// Fond dessiné : la surface vient du contour. Fosse optimale : elle vient de bestPits.
 function computePit(p){
   const M = buildGroundModel(p.ground);
   if(!M) return {error:'model'};
+  let S = null;
+  if(p.auto){
+    S = bestPits(p, M); if(S.error) return S;
+    p = Object.assign({}, p, {floor:S.pick(p.factor).floor});
+  }
   const step = p.bench/Math.tan(p.face*Math.PI/180)+p.berm, reach = Math.max(1, Math.ceil((M.high-p.floor)/p.bench))*step;
   if(!(M.high>p.floor)) return {error:'high'};
-  const xs = p.poly.map(q=>q[0]), ys = p.poly.map(q=>q[1]), x0 = Math.min(...xs)-reach, x1 = Math.max(...xs)+reach, y0 = Math.min(...ys)-reach, y1 = Math.max(...ys)+reach;
-  const c = Math.max(Math.max(x1-x0,y1-y0)/170, 0.5), nx = Math.ceil((x1-x0)/c), ny = Math.ceil((y1-y0)/c), cells = nx*ny;
-  const raw = new Float64Array(cells), proj = new Float64Array(cells), cols = new Array(cells), a = p.dir*Math.PI/180, ux = Math.sin(a), uy = Math.cos(a);
-  let outside = 0, dugAll = 0;
+  const xs = p.poly.map(q=>q[0]), ys = p.poly.map(q=>q[1]);
+  const x0 = S ? S.x0 : Math.min(...xs)-reach, y0 = S ? S.y0 : Math.min(...ys)-reach, x1 = Math.max(...xs)+reach, y1 = Math.max(...ys)+reach;
+  const c = S ? S.c : Math.max(Math.max(x1-x0,y1-y0)/170, 0.5), nx = S ? S.nx : Math.ceil((x1-x0)/c), ny = S ? S.ny : Math.ceil((y1-y0)/c), cells = nx*ny;
+  const raw = S ? S.pick(p.factor).Z : new Float64Array(cells), proj = new Float64Array(cells), cols = S ? S.cols : new Array(cells), a = p.dir*Math.PI/180, ux = Math.sin(a), uy = Math.cos(a);
+  let outside = 0, dugAll = 0, rim = 0;
   for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
     const k = j*nx+i, x = x0+(i+0.5)*c, y = y0+(j+0.5)*c;
-    raw[k] = p.floor+stairHeight(polyDistance(p.poly,x,y),p); proj[k] = x*ux+y*uy;
-    cols[k] = raw[k]<M.high ? M.column(x, y, ((k*0.754877666)%1-0.5)*c, ((k*0.569840291)%1-0.5)*c) : null;
-    if(cols[k]){ if(cols[k][0].top>raw[k]) dugAll++; } else if(raw[k]<M.high-(M.high-p.floor)*0.3) outside++;
+    proj[k] = x*ux+y*uy;
+    if(!S){ raw[k] = p.floor+stairHeight(polyDistance(p.poly,x,y),p); cols[k] = raw[k]<M.high ? jitterColumn(M,k,x,y,c) : null; }
+    if(cols[k]){ if(cols[k][0].top>raw[k]){ dugAll++; if(S && (i===0||j===0||i===nx-1||j===ny-1||!cols[k-1]||!cols[k+1]||!cols[k-nx]||!cols[k+nx])) rim++; } } else if(!S && raw[k]<M.high-(M.high-p.floor)*0.3) outside++;
   }
+  const surface = !S ? (x,y)=>p.floor+stairHeight(polyDistance(p.poly,x,y),p) : (x,y)=>{
+    const u = Math.max(0,Math.min(nx-1.001,(x-x0)/c-0.5)), v = Math.max(0,Math.min(ny-1.001,(y-y0)/c-0.5)), i = Math.floor(u), j = Math.floor(v), f = u-i, g = v-j, k = j*nx+i;
+    return (raw[k]*(1-f)+raw[k+1]*f)*(1-g)+(raw[k+nx]*(1-f)+raw[k+nx+1]*f)*g;
+  };
   const useful = M.mats.map((m,i)=> i>0 && p.mats.includes(m.id));
-  const run = {p, M, x0, y0, c, nx, ny, raw, proj, cols, useful, reach, outsideShare:outside/(outside+dugAll||1)};
+  const run = {p, M, x0, y0, c, nx, ny, raw, proj, cols, useful, reach, surface, shells:S, atEdge:rim>0, outsideShare:outside/(outside+dugAll||1)};
   // Connaissance évaluée sur une grille grossière : elle varie lentement.
   const K = 18; run.known = new Map();
   useful.forEach((u,m)=>{ if(!u) return; const f = knownness(M.mats[m]), t = []; for(let j=0;j<K;j++) for(let i=0;i<K;i++) t.push(f(x0+(i+0.5)*nx*c/K, y0+(j+0.5)*ny*c/K)); run.known.set(m,t); });
@@ -8753,6 +8779,187 @@ function frontForShare(run, share){
   return a.s+(b.s-a.s)*Math.max(0,Math.min(1,(share-a.t)/((b.t-a.t)||1)));
 }
 
+/* ---------- fosse la plus rentable ----------
+   1. Chaque bloc vaut ce qu'il rapporte moins ce qu'il coûte ; l'enlever oblige à enlever ceux du
+      dessus, jusqu'à la pente générale du talus. L'ensemble de blocs qui rapporte le plus se trouve
+      exactement par un flot maximal (fermeture de poids maximal, Picard 1976).
+   2. Ce contour théorique est retaillé en vrais gradins, avec un fond assez large pour travailler ;
+      tonnages et bénéfice affichés sont ceux de la fosse retaillée.
+   Même calcul à plusieurs prix : les petites fosses restent rentables si le prix baisse. */
+const PIT_FACTORS = [1.5,1.2,1,0.8,0.6,0.4,0.25];
+let pitShellCache = null;
+const pitPrice = (p,m) => p.prices[m.id]!=null ? p.prices[m.id] : m.ore ? (m.ore.price||0) : 12;
+// Gain par m³ de chaque matériau, au prix multiplié par f.
+function pitValues(p, M, f){
+  return M.mats.map((m,i)=>{ const sold = i>0 && p.mats.includes(m.id); return m.density*((sold ? pitPrice(p,m)*f*(m.ore ? m.grade||0 : 1)*p.recovery/100-p.procCost : 0)-p.mineCost); });
+}
+function pitProfit(run){ const w = pitValues(run.p, run.M, 1); return run.total.vol.reduce((s,v,m)=>s+v*w[m],0); }
+// Bénéfice étalé également sur la durée, ramené à aujourd'hui.
+function discounted(profit, years, rate){ const r = rate/100; return r>0 && years>0 ? profit/years*(1-Math.pow(1+r,-years))/r : profit; }
+
+// Plus petit ensemble de blocs de valeur maximale. up : décalages [di,dj,dk] des blocs à enlever d'abord.
+// val doit être entier : le flot est alors exact.
+function maxClosure(X, Y, Z, up, val, alive){
+  const n = X*Y*Z, U = up.length, flow = new Float64Array(n*U), res = Float64Array.from(val, (v,i)=>alive[i] ? v : 0), level = new Int32Array(n), it = new Uint8Array(n), queue = new Int32Array(n), path = new Int32Array(n+1), via = new Uint8Array(n+1);
+  const step = up.map(([i,j,k])=>i+j*X+k*X*Y);
+  const ok = (v,d) => { const i = v%X+up[d][0], j = Math.floor(v/X)%Y+up[d][1]; return i>=0 && j>=0 && i<X && j<Y; };
+  // Voisins précalculés : bit d = bloc du dessus présent, bit d+U = bloc du dessous présent.
+  const has = new Int32Array(n);
+  for(let v=0;v<n;v++) if(alive[v]) for(let d=0;d<U;d++){ const w = v+step[d]; if(w<n && ok(v,d) && alive[w]){ has[v] |= 1<<d; has[w] |= 1<<(d+U); } }
+  const bfs = () => {
+    level.fill(-1); let a = 0, b = 0, found = false;
+    for(let v=0;v<n;v++) if(res[v]>0){ level[v] = 0; queue[b++] = v; }
+    while(a<b){
+      const v = queue[a++], h = has[v]; if(res[v]<0) found = true;
+      for(let d=0;d<U;d++){
+        if(h>>d&1){ const w = v+step[d]; if(level[w]<0){ level[w] = level[v]+1; queue[b++] = w; } }
+        if(h>>(d+U)&1){ const w = v-step[d]; if(level[w]<0 && flow[w*U+d]>0){ level[w] = level[v]+1; queue[b++] = w; } }
+      }
+    }
+    return found;
+  };
+  while(bfs()){
+    it.fill(0);
+    for(let s=0;s<n;s++){
+      if(!(res[s]>0) || level[s]!==0) continue;
+      let len = 0; path[0] = s;
+      while(len>=0 && res[s]>0){
+        const v = path[len];
+        if(res[v]<0){ // puits atteint : on pousse, et on repart du premier arc saturé
+          let q = Math.min(res[s], -res[v]);
+          for(let i=0;i<len;i++) if(via[i]>=U) q = Math.min(q, flow[path[i+1]*U+via[i]-U]);
+          let cut = len;
+          for(let i=0;i<len;i++){ const d = via[i]; if(d<U) flow[path[i]*U+d] += q; else { const e = path[i+1]*U+d-U; flow[e] -= q; if(flow[e]===0 && cut===len) cut = i; } }
+          res[s] -= q; res[v] += q; if(res[v]<0) len = Math.min(cut,len); else len = Math.min(cut, Math.max(0,len-1));
+          if(len===0 && !(res[s]>0)) break;
+          continue;
+        }
+        let go = false;
+        while(it[v]<2*U){
+          const d = it[v], down = d>=U;
+          if(has[v]>>d&1){ const w = down ? v-step[d-U] : v+step[d]; if(level[w]===level[v]+1 && (!down || flow[w*U+d-U]>0)){ via[len] = d; path[++len] = w; go = true; break; } }
+          it[v]++;
+        }
+        if(!go){ len--; if(len>=0) it[path[len]]++; }
+      }
+    }
+  }
+  const out = new Uint8Array(n); for(let v=0;v<n;v++) if(level[v]>=0) out[v] = 1;
+  return out;
+}
+// Distance (en mailles) à l'ensemble `on`, exacte (Felzenszwalb).
+function gridDistance(on, nx, ny){
+  const BIG = 1e12, g = new Float64Array(nx*ny), N = Math.max(nx,ny), f = new Float64Array(N), v = new Int32Array(N), z = new Float64Array(N+1);
+  for(let k=0;k<g.length;k++) g[k] = on[k] ? 0 : BIG;
+  const line = (o,s,n) => {
+    let any = false; for(let q=0;q<n;q++){ f[q] = g[o+q*s]; if(f[q]<BIG) any = true; } if(!any) return;
+    let k = -1;
+    for(let q=0;q<n;q++){ if(f[q]>=BIG) continue; let t = -Infinity; while(k>=0){ t = ((f[q]+q*q)-(f[v[k]]+v[k]*v[k]))/(2*(q-v[k])); if(t<=z[k]) k--; else break; } k++; v[k] = q; z[k] = k ? t : -Infinity; z[k+1] = Infinity; }
+    for(let q=0,i=0;q<n;q++){ while(z[i+1]<q) i++; g[o+q*s] = (q-v[i])**2+f[v[i]]; }
+  };
+  for(let i=0;i<nx;i++) line(i,nx,ny);
+  for(let j=0;j<ny;j++) line(j*nx,1,nx);
+  return g.map(Math.sqrt);
+}
+function bestPits(p, M){
+  const key = JSON.stringify([p.bench,p.berm,p.face,p.width,p.recovery,p.mats,p.prices,p.mineCost,p.procCost])+M.sig;
+  if(pitShellCache && pitShellCache.key===key) return pitShellCache;
+  const S = pitShellCache = {key}, fail = e => { S.error = e; return S; };
+  const sold = M.mats.map((m,i)=> i>0 && p.mats.includes(m.id));
+  if(!sold.some(Boolean)) return fail('mats');
+  if(!M.mats.some((m,i)=>sold[i] && pitPrice(p,m)>0)) return fail('price');
+  // Grille fine : colonnes exactes. Grille grossière (4 mailles) : blocs de l'optimiseur.
+  const Wx = M.box.x1-M.box.x0, Wy = M.box.y1-M.box.y0, R = 4, c = Math.max(Wx,Wy)/168, X = Math.ceil(Wx/c/R), Y = Math.ceil(Wy/c/R), nx = X*R, ny = Y*R;
+  const x0 = M.box.x0-(nx*c-Wx)/2, y0 = M.box.y0-(ny*c-Wy)/2, cols = new Array(nx*ny);
+  let low = Infinity;
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const k = j*nx+i, q = cols[k] = jitterColumn(M,k,x0+(i+0.5)*c,y0+(j+0.5)*c,c); if(q) q.forEach(s=>{ if(sold[s.m]) low = Math.min(low,s.btm); }); }
+  if(!isFinite(low)) return fail('none');
+  const slope = p.bench/(p.bench/Math.tan(p.face*Math.PI/180)+p.berm), rise = R*c*slope, H = M.high-low;
+  const m = [2,3,5,7].find(k=>rise/k<=Math.max(p.bench*0.7,H/45)) || 7, dz = rise/m, Zn = Math.max(1,Math.ceil(H/dz)), diag = Math.round(m*Math.SQRT2), n = X*Y*Zn;
+  const up = [[0,0,1],[1,0,m],[-1,0,m],[0,1,m],[0,-1,m],[1,1,diag],[1,-1,diag],[-1,1,diag],[-1,-1,diag]];
+  // Volume de chaque matériau par bloc, puis blocs qu'on ne peut pas atteindre sans sortir de la zone modélisée.
+  const nm = M.mats.length, vol = new Float64Array(n*nm), can = new Uint8Array(n).fill(1), top = new Float64Array(X*Y).fill(-Infinity), hole = new Uint8Array(X*Y);
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const q = cols[j*nx+i], b = (j/R|0)*X+(i/R|0); if(!q){ hole[b]++; continue; }
+    top[b] = Math.max(top[b], q[0].top);
+    q.forEach(s=>{ for(let k=Math.max(0,Math.floor((s.btm-low)/dz)); k<Zn && low+k*dz<s.top; k++){ const h = Math.min(s.top,low+(k+1)*dz)-Math.max(s.btm,low+k*dz); if(h>0) vol[(k*X*Y+b)*nm+s.m] += h*c*c; } });
+  }
+  for(let k=Zn-1;k>=0;k--) for(let b=0;b<X*Y;b++){
+    const v = k*X*Y+b, z = low+k*dz, i = b%X, j = b/X|0, g = isFinite(top[b]) ? top[b] : M.high;
+    if(hole[b]>R*R/2 && z<g) can[v] = 0;
+    else for(const [a,d,e] of up){ const I = i+a, J = j+d, w = v+a+d*X+e*X*Y; if(I<0||J<0||I>=X||J>=Y){ if(z+e*dz<g-1e-6){ can[v] = 0; break; } } else if(k+e<Zn && !can[w]){ can[v] = 0; break; } }
+  }
+  const worth = (Z,w) => { let s = 0; cols.forEach((q,k)=>{ if(q) for(const g of q){ if(g.top<=Z[k]) break; s += (g.top-Math.max(Z[k],g.btm))*w[g.m]; } }); return s*c*c; };
+  const r = p.width/2/c, cellFloor = new Float64Array(X*Y);
+  // Gradins alignés sur l'altitude A : à chaque niveau, la zone à atteindre (élargie au fond minimal), puis les talus autour.
+  const design = A => {
+    const Z = new Float64Array(nx*ny).fill(M.high+1), F = new Float64Array(nx*ny), on = new Uint8Array(nx*ny); let floor = null;
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+      const u = Math.max(0,Math.min(X-1,(i+0.5)/R-0.5)), v = Math.max(0,Math.min(Y-1,(j+0.5)/R-0.5)), a = Math.min(X-2,u|0), b = Math.min(Y-2,v|0), s = u-a, t = v-b;
+      F[j*nx+i] = cols[j*nx+i] ? (cellFloor[b*X+a]*(1-s)+cellFloor[b*X+a+1]*s)*(1-t)+(cellFloor[b*X+X+a]*(1-s)+cellFloor[b*X+X+a+1]*s)*t : Infinity;
+    }
+    let last = -1;
+    for(let L=A; L<M.high; L+=p.bench){
+      let cnt = 0; for(let k=0;k<on.length;k++) cnt += on[k] = F[k]<=L+p.bench/2 ? 1 : 0;
+      if(!cnt || cnt===last) continue; // rien de neuf à ce niveau : les talus du dessous suffisent
+      last = cnt;
+      let d;
+      if(r>0.5){ const inner = gridDistance(on.map(v=>1-v),nx,ny), core = on.map((v,k)=>v && inner[k]>=r ? 1 : 0); if(!core.some(Boolean)) continue; d = gridDistance(core,nx,ny); for(let k=0;k<d.length;k++) d[k] = Math.max(0,d[k]-r); }
+      else { d = gridDistance(on,nx,ny); for(let k=0;k<d.length;k++) d[k] = Math.max(0,d[k]-0.5); }
+      if(floor===null) floor = L;
+      for(let k=0;k<d.length;k++) if(Z[k]>L){ const z = L+stairHeight(d[k]*c,p); if(z<Z[k]) Z[k] = z; }
+    }
+    return floor===null ? null : {Z, floor};
+  };
+  const base = pitValues(p,M,1), shells = [], val = new Float64Array(n); let alive = can, before = null;
+  for(const f of PIT_FACTORS){
+    const w = pitValues(p,M,f); let big = 1;
+    for(let v=0;v<n;v++){ let s = 0; for(let k=0;k<nm;k++) s += vol[v*nm+k]*w[k]; val[v] = s; big = Math.max(big,Math.abs(s)); }
+    for(let v=0;v<n;v++) val[v] = Math.round(val[v]/big*1e8);
+    const set = maxClosure(X,Y,Zn,up,val,alive); alive = set; // les fosses sont emboîtées
+    let deep = Infinity; for(let b=0;b<X*Y;b++){ let k = 0; while(k<Zn && !set[k*X*Y+b]) k++; const z = low+k*dz, g = isFinite(top[b]) ? top[b] : M.high; cellFloor[b] = k<Zn && z<g ? z : M.high+p.bench; if(k<Zn && z<g) deep = Math.min(deep,z); }
+    if(!isFinite(deep)) break;
+    if(before && f!==1 && before.set.every((v,i)=>v===set[i])){ if(worth(before.shell.Z,w)>0) shells.push(Object.assign({}, before.shell, {f})); continue; }
+    let best = null, ideal = 0; for(let v=0;v<n;v++) if(set[v]) for(let k=0;k<nm;k++) ideal += vol[v*nm+k]*base[k];
+    (f===1 ? [0,1/3,-1/3] : [0]).forEach(o=>{ const D = design(deep+o*p.bench); if(D){ D.score = worth(D.Z,w); if(!best || D.score>best.score) best = D; } });
+    if(!best) continue;
+    const t = [0,0,0]; cols.forEach((q,k)=>{ if(q) for(const g of q){ if(g.top<=best.Z[k]) break; const h = (g.top-Math.max(best.Z[k],g.btm))*c*c; t[sold[g.m]?0:1] += h*M.mats[g.m].density; t[2] += h*base[g.m]; } });
+    before = {set, shell:{f, Z:best.Z, floor:best.floor, useful:t[0], waste:t[1], profit:t[2], ideal}};
+    if(best.score>0) shells.push(before.shell);
+  }
+  // La mise en gradins peut favoriser un contour voisin : au prix actuel, on garde le meilleur réel.
+  const one = shells.findIndex(s=>s.f===1); if(one>=0){ const top = shells.reduce((a,b)=>b.profit>a.profit?b:a); if(top!==shells[one]) shells[one] = Object.assign({}, top, {f:1, ideal:shells[one].ideal}); }
+  if(!shells.some(s=>s.f<=1)) return fail('poor');
+  return Object.assign(S, {x0, y0, c, nx, ny, cols, shells, pick:f=>shells.reduce((a,b)=>Math.abs(b.f-f)<Math.abs(a.f-f)?b:a)});
+}
+const shellDiscounted = (s,p) => discounted(s.profit, s.useful*p.recovery/100/p.rate, p.discount);
+function pitDefaultMats(M){ const ore = M.mats.find(m=>m.ore), l = layers.filter(l=>l.type!=='seal' && layerGridData[l.id])[0], m = ore || l; return m ? [m.id] : []; }
+window.optimisePit = function(){
+  const M = buildGroundModel(pit ? pit.ground : (document.getElementById('pitGround').value||'auto'));
+  if(!M) return setStatusEl('pitStatus', pitWhy('model'), 'fail');
+  let mats = [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value); if(!mats.length) mats = pitDefaultMats(M);
+  setStatusEl('pitStatus', tr2('Recherche de la fosse la plus rentable…','Looking for the most profitable pit…'));
+  setTimeout(()=>{
+    pushUndoSnapshot();
+    const fresh = !pit;
+    pit = readPit(Object.assign({}, PIT_DEFAULTS, pit||{}, {mats, auto:true, factor:1, poly:[]}));
+    pitDraft = null; document.getElementById('pitPhase').value = 100;
+    const S = bestPits(pit,M); if(fresh && !S.error) pit.rate = roundRate(S.pick(1).useful*pit.recovery/2500);
+    pitChanged();
+  }, 30);
+}
+const roundRate = y => { if(!(y>0)) return PIT_DEFAULTS.rate; const g = Math.pow(10,Math.floor(Math.log10(y))); return Math.round(y/g)*g; };
+window.pickShell = function(f){ if(!pit) return; pushUndoSnapshot(); pit.factor = f; document.getElementById('pitPhase').value = 100; pitChanged(); }
+function renderPitShells(){
+  const box = document.getElementById('pitShells'), r = pitRun, S = r && !r.error && r.shells;
+  if(!S){ box.innerHTML = ''; return; }
+  const p = r.p, now = S.pick(p.factor), top = S.shells.filter(s=>s.f<=1).reduce((a,b)=>shellDiscounted(b,p)>shellDiscounted(a,p)?b:a), cell = 'padding:4px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;';
+  box.innerHTML = `<div class="f" style="margin-top:14px;"><span>${tr2('Et si le prix changeait ?','What if the price changed?')}</span></div><table style="width:100%;border-collapse:collapse;font-size:11px;"><tr style="color:var(--paper-dim);"><td style="${cell}text-align:left;">${tr2('Prix','Price')}</td><td style="${cell}">${tr2('Utile','Useful')}</td><td style="${cell}">${tr2('Bénéfice','Profit')}</td><td style="${cell}">${tr2('Actualisé','Disc.')}</td></tr>`
+    +S.shells.slice().reverse().map(s=>`<tr style="${s===now?'background:rgba(240,165,60,.18);':''}"><td style="${cell}text-align:left;"><button class="btn-ghost" style="padding:3px 5px;font-size:11px;" aria-pressed="${s===now}" onclick="pickShell(${s.f})">× ${s.f.toLocaleString(tr2('fr-FR','en-GB'))}</button></td><td style="${cell}">${tonnes(s.useful)}</td><td style="${cell}">${money(s.profit)}</td><td style="${cell}">${s===top?'★ ':''}${money(shellDiscounted(s,p))}</td></tr>`).join('')
+    +`</table><div class="note">${tr2(`Chaque ligne est la meilleure fosse si le prix était multiplié par ce nombre ; les bénéfices sont tous comptés au prix actuel. ★ : la plus intéressante en tenant compte du temps (${p.discount} % par an). Clique pour l'afficher.`,`Each row is the best pit if the price were multiplied by that number; profits all use today's price. ★: the most attractive once time is counted (${p.discount}% a year). Click to show it.`)}</div>`;
+}
+const money = v => (v<0?'−':'')+formatMoney(Math.abs(v));
+
 /* ---------- fosse : vue 3D ---------- */
 // Tout ce qui est au-dessus de la fosse est effacé au dessin, d'après une carte de ses altitudes :
 // couches, face de coupe et minerai restent tels quels, rien n'est recalculé.
@@ -8783,7 +8990,7 @@ function applyPit(){
   const w = nx+1, h = ny+1, Z = new Float32Array(w*h), G = new Float32Array(w*h), tex = new Float32Array(w*h*4), a = p.dir*Math.PI/180;
   for(let j=0;j<h;j++) for(let i=0;i<w;i++){
     const x = x0+i*c, y = y0+j*c, k = j*w+i;
-    Z[k] = pitFloorAt(r, p.floor+stairHeight(polyDistance(p.poly,x,y),p), x*Math.sin(a)+y*Math.cos(a), front);
+    Z[k] = pitFloorAt(r, r.surface(x,y), x*Math.sin(a)+y*Math.cos(a), front);
     const g = Z[k]<M.high ? M.ground.at(x,y) : NaN; G[k] = isFinite(g) ? g : -1e6;
     tex[k*4] = Z[k]*SZ;
   }
@@ -8820,8 +9027,8 @@ function drawOreProfile(ctx, ds, at, px, py){
 }
 function drawPitProfile(ctx, ds, at, px, py, hi){
   if(!pit) return;
-  const M = buildGroundModel(pit.ground); if(!M) return;
-  const rows = ds.map(d=>{ const q = at(d), z = pit.floor+stairHeight(polyDistance(pit.poly,q.x,q.y),pit), g = M.ground.at(q.x,q.y); return {d, z, dug:isFinite(g) && z<g}; });
+  if(!pitRun || pitRun.error) return;
+  const M = pitRun.M, rows = ds.map(d=>{ const q = at(d), z = pitRun.surface(q.x,q.y), g = M.ground.at(q.x,q.y); return {d, z, dug:isFinite(g) && z<g}; });
   let run = [];
   const flush = () => {
     if(run.length>1){
@@ -8834,23 +9041,25 @@ function drawPitProfile(ctx, ds, at, px, py, hi){
 }
 
 /* ---------- fosse : panneau ---------- */
-const PIT_FIELDS = {pitFloor:'floor', pitBench:'bench', pitBerm:'berm', pitFace:'face', pitRate:'rate', pitRecovery:'recovery', pitDir:'dir'};
+const PIT_FIELDS = {pitFloor:'floor', pitBench:'bench', pitBerm:'berm', pitFace:'face', pitRate:'rate', pitRecovery:'recovery', pitDir:'dir', pitMineCost:'mineCost', pitProcCost:'procCost', pitDiscount:'discount', pitWidth:'width'};
 function pitChanged(){ buildCutFace(); scheduleAutosave(); }
 function pitMatList(){ return layers.filter(l=>layerGridData[l.id]).map(l=>({id:l.id, name:l.name, color:l.color})).concat(oreBodies.filter(o=>o.active).map(o=>({id:o.id, name:o.name, color:o.color}))); }
 window.onPitParam = function(){
   const q = Object.assign({}, pit || Object.assign({}, PIT_DEFAULTS, {poly:[[0,0],[1,0],[0,1]]}));
   Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const v = document.getElementById(id).value; q[k] = v==='' ? null : v; });
   q.ground = document.getElementById('pitGround').value || 'auto';
-  q.mats = [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
+  q.mats = [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value);
+  q.prices = Object.assign({}, q.prices); document.querySelectorAll('#pitMats input[data-price]').forEach(e=>{ if(e.value!=='' && e.value!==e.defaultValue) q.prices[e.dataset.price] = Number(e.value); });
   if(!pit) return;
+  if(pit.auto) q.floor = pit.floor;
   pit = readPit(q); pitChanged();
 }
 // Fenêtre où l'on enlève le moins de stérile par tonne utile ; fond au pied moyen du matériau.
 window.proposePit = function(){
   const want = pit ? pit.ground : (document.getElementById('pitGround').value||'auto'), M = buildGroundModel(want);
   if(!M) return setStatusEl('pitStatus', pitWhy('model'), 'fail');
-  let mats = [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
-  if(!mats.length){ const ore = M.mats.find(m=>m.ore), l = layers.filter(l=>l.type!=='seal' && layerGridData[l.id])[0]; const m = ore || l; if(m) mats = [m.id]; }
+  let mats = [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value);
+  if(!mats.length) mats = pitDefaultMats(M);
   if(!mats.length) return setStatusEl('pitStatus', tr2('Coche d\'abord le matériau à vendre.','First tick the material to sell.'), 'fail');
   const N = M.map.n, on = M.mats.map(m=>mats.includes(m.id)), info = M.map.cols.map(q=>{ if(!q) return null; let over = 0, pend = 0, use = 0, low = null; q.forEach(s=>{ const h = s.top-s.btm; if(on[s.m]){ over += pend; pend = 0; use += h; low = s.btm; } else pend += h; }); return {over, use, low, g:q[0].top}; });
   const lows = info.filter(q=>q && q.use>0).map(q=>q.low), base = lows.reduce((a,b)=>a+b,0)/(lows.length||1);
@@ -8874,11 +9083,10 @@ window.proposePit = function(){
   pushUndoSnapshot();
   const fresh = !pit;
   const X = i=>M.box.x0+i*M.map.dx, Y = j=>M.box.y0+j*M.map.dy;
-  pit = readPit(Object.assign({}, PIT_DEFAULTS, pit||{}, {mats, floor:Math.round(best.floor), poly:[[X(i0),Y(j0)],[X(i1),Y(j0)],[X(i1),Y(j1)],[X(i0),Y(j1)]]}));
+  pit = readPit(Object.assign({}, PIT_DEFAULTS, pit||{}, {mats, auto:false, floor:Math.round(best.floor), poly:[[X(i0),Y(j0)],[X(i1),Y(j0)],[X(i1),Y(j1)],[X(i0),Y(j1)]]}));
   pitDraft = null; document.getElementById('pitPhase').value = 100;
   if(fresh){ // production de départ : de quoi tenir environ 25 ans, arrondie
-    const r = computePit(pit), y = r.total ? r.total.useful*pit.recovery/2500 : 0;
-    if(y>0){ const g = Math.pow(10,Math.floor(Math.log10(y))); pit.rate = Math.round(y/g)*g; }
+    const r = computePit(pit); if(r.total) pit.rate = roundRate(r.total.useful*pit.recovery/2500);
   }
   pitChanged();
 }
@@ -8887,7 +9095,7 @@ window.togglePitDraw = function(){
   if(pitDraft && pitDraft.length>=3){
     const M = buildGroundModel(pit ? pit.ground : 'auto'), poly = pitDraft; pitDraft = null;
     if(pit) pushUndoSnapshot();
-    if(pit) pit = readPit(Object.assign({}, pit, {poly}));
+    if(pit) pit = readPit(Object.assign({}, pit, {poly, auto:false, floor:pit.auto && pitRun && !pitRun.error ? Math.round(pitRun.p.floor) : pit.floor}));
     else { // fond et matériau repris de la proposition automatique, contour de l'utilisateur
       window.proposePit(); if(pit) pit.poly = poly; else if(M) pit = readPit(Object.assign({}, PIT_DEFAULTS, {poly, floor:Math.round(M.high-30)}));
     }
@@ -8899,22 +9107,27 @@ window.togglePitDraw = function(){
 window.onPitPhase = function(){ buildCutFace(); }
 const pitWhy = k => ({
   model:tr2('Il faut des couches actives (« Réservoirs 3D ») ou un corps minéralisé, l\'altitude des têtes de forage, et l\'axe vertical en NGF.','Active layers ("3D reservoirs") or an ore body, collar elevations, and the vertical axis in elevation are needed.'),
+  mats:tr2('Coche d\'abord le matériau à vendre.','First tick the material to sell.'),
+  price:tr2('Indique le prix de vente du matériau coché.','Enter the sale price of the ticked material.'),
+  none:tr2('Le matériau coché est absent de la zone modélisée.','The ticked material is absent from the modelled area.'),
+  poor:tr2('Aucune fosse rentable à ces prix et ces coûts, avec cette pente et cette largeur de fond.','No profitable pit at these prices and costs, with this slope and floor width.'),
   high:tr2('Le fond est plus haut que le sol : baisse son altitude.','The floor is above the ground: lower its elevation.')})[k];
 const tonnes = t => t>=1e6 ? (t/1e6).toFixed(t>=1e7?1:2)+' Mt' : t>=1e3 ? (t/1e3).toFixed(0)+' kt' : t>=10 ? t.toFixed(0)+' t' : t>0 ? Number(t.toPrecision(2))+' t' : '0 t';
 function syncPitPanel(){
   const mats = pitMatList(), key = mats.map(m=>m.id+m.name).join('|'), same = document.getElementById('pitMats').dataset.key===key;
   document.getElementById('pitMats').dataset.key = key;
-  const chosen = pit ? pit.mats : !same ? [] : [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
-  document.getElementById('pitMats').innerHTML = mats.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;text-transform:none;letter-spacing:0;"><input type="checkbox" value="${escapeHtml(m.id)}" ${chosen.includes(m.id)?'checked':''} onchange="onPitParam()"><i style="width:11px;height:11px;border-radius:2px;background:${escapeHtml(m.color)};"></i>${escapeHtml(m.name)}</label>`).join('')
+  const chosen = pit ? pit.mats : !same ? [] : [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value);
+  document.getElementById('pitMats').innerHTML = mats.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;text-transform:none;letter-spacing:0;"><input type="checkbox" value="${escapeHtml(m.id)}" ${chosen.includes(m.id)?'checked':''} onchange="onPitParam()"><i style="width:11px;height:11px;flex:none;border-radius:2px;background:${escapeHtml(m.color)};"></i><span style="flex:1;color:inherit;">${escapeHtml(m.name)}</span>${pit && chosen.includes(m.id) ? `<input type="number" min="0" data-price="${escapeHtml(m.id)}" value="${pitPrice(pit,{id:m.id, ore:oreBodies.find(o=>o.id===m.id)})}" onchange="onPitParam()" aria-label="${tr2('Prix de vente','Sale price')}" style="width:92px;"> ${m.id[0]==='B' ? tr2('$/t de métal','$/t of metal') : '$/t'}` : ''}</label>`).join('')
     || `<div class="note">${tr2('Active d\'abord des couches.','Activate layers first.')}</div>`;
   const src = groundSources(), sel = document.getElementById('pitGround'), cur = pit ? pit.ground : (sel.value||'auto');
   sel.innerHTML = [['auto',tr2('Automatique','Automatic')], ...(src.collars.length>=4 ? [['collars',tr2('Têtes de forage','Drill collars')]] : []), ...src.surfaces.map(s=>[s.id,tr2('Toit de ','Top of ')+s.name])].map(([v,t])=>`<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join('');
   sel.value = [...sel.options].some(o=>o.value===cur) ? cur : 'auto';
   const from = pit || PIT_DEFAULTS;
-  Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const el = document.getElementById(id); if(document.activeElement!==el || el.tagName==='SELECT') el.value = from[k]; el.disabled = !pit; });
+  Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const el = document.getElementById(id); if(document.activeElement!==el || el.tagName==='SELECT') el.value = pit && pit.auto && k==='floor' ? (pitRun && !pitRun.error ? Math.round(pitRun.p.floor) : '') : from[k]; el.disabled = !pit || (pit.auto && k==='floor'); });
   document.getElementById('pitDrawBtn').textContent = !pitDraft ? tr2('Dessiner le fond','Draw the floor') : pitDraft.length>=3 ? tr2('Terminer le contour','Finish outline') : tr2('Annuler le dessin','Cancel drawing');
   if(document.getElementById('panelPit').open) drawPitMap();
   renderPitResult();
+  renderPitShells();
 }
 function renderPitResult(){
   const box = document.getElementById('pitResult'), r = pitRun && !pitRun.error ? pitRun : null, row = document.getElementById('pitPhaseRow');
@@ -8925,12 +9138,12 @@ function renderPitResult(){
   const t = r.total, p = r.p, sold = t.useful*p.recovery/100, years = sold/p.rate, share = document.getElementById('pitPhase').value/100;
   const angle = Math.atan(p.bench/(p.bench/Math.tan(p.face*Math.PI/180)+p.berm))*180/Math.PI;
   if(!pitDraft){
-    const warn = [];
+    const warn = [], edge = r.atEdge ? tr2('La fosse s\'arrête au bord de la zone modélisée, pas à la limite de rentabilité : elle pourrait être plus grande.','The pit stops at the edge of the modelled area, not at the limit of profitability: it could be larger.') : '';
     if(!p.mats.length) warn.push(tr2('Coche au moins un matériau vendu.','Tick at least one material sold.'));
     else if(!(t.useful>0)) warn.push(tr2('La fosse n\'atteint aucun matériau vendu : descends le fond ou déplace-la.','The pit reaches no material sold: lower the floor or move it.'));
     if(r.outsideShare>0.02) warn.push(tr2(`${Math.round(r.outsideShare*100)} % de la fosse sort de la zone modélisée : ces volumes ne sont pas comptés.`,`${Math.round(r.outsideShare*100)}% of the pit lies outside the modelled area: those volumes are not counted.`));
     if(t.useful>0 && t.sure/t.useful<0.5) warn.push(tr2('Plus de la moitié du tonnage est mal connue : ajoute des forages (« Où forer ensuite »).','More than half of the tonnage is poorly known: add drill holes ("Where to drill next").'));
-    setStatusEl('pitStatus', warn.length ? warn.join(' ') : tr2('Fosse calculée.','Pit computed.'), warn.length ? 'fail' : 'ok');
+    setStatusEl('pitStatus', warn.length ? warn.concat(edge).join(' ') : tr2('Fosse calculée.','Pit computed.')+' '+edge, warn.length ? 'fail' : 'ok');
   }
   const rows = [
     [tr2('Matériau utile','Useful material'), `<b>${tonnes(t.useful)}</b>`],
@@ -8940,6 +9153,7 @@ function renderPitResult(){
     [tr2('dont découverture','of which overburden'), formatVolume(t.cover)],
     [tr2('Stérile par tonne utile','Waste per useful tonne'), t.useful>0 ? (t.waste/t.useful).toFixed(2)+' t' : '—'],
     [tr2('Durée','Life'), t.useful>0 ? (years>=1.95 ? Math.round(years)+tr2(' ans',' years') : Math.max(1,Math.round(years*12))+tr2(' mois',' months')) : '—'],
+    ...(p.mats.length && r.M.mats.some((m,i)=>r.useful[i] && pitPrice(p,m)>0) ? [[tr2('Bénéfice estimé','Estimated profit'), money(pitProfit(r))], [tr2(`Bénéfice actualisé à ${p.discount} %`,`Profit discounted at ${p.discount}%`), money(discounted(pitProfit(r),years,p.discount))]] : []),
     [tr2('Emprise au sol','Footprint'), (t.area/1e4).toFixed(1)+' ha'],
     [tr2('Profondeur maximale','Maximum depth'), t.deep.toFixed(0)+' m'],
     [tr2('Pente générale du talus','Overall slope angle'), angle.toFixed(0)+' °'],
@@ -8953,7 +9167,7 @@ function drawPitMap(){
   if(!M) return;
   const T = 24, B = 48, L = 8, s = Math.min((W-L*2)/(M.box.x1-M.box.x0),(H-T-B)/(M.box.y1-M.box.y0)), ox = (W-(M.box.x1-M.box.x0)*s)/2, oy = T+((H-T-B)-(M.box.y1-M.box.y0)*s)/2;
   const px = v=>ox+(v-M.box.x0)*s, py = v=>oy+(M.box.y1-v)*s; pitView = {x:u=>(u-ox)/s+M.box.x0, y:v=>M.box.y1-(v-oy)/s, px, py};
-  const mats = pit ? pit.mats : [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value), on = M.mats.map(m=>mats.includes(m.id)), N = M.map.n;
+  const mats = pit ? pit.mats : [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value), on = M.mats.map(m=>mats.includes(m.id)), N = M.map.n;
   const over = M.map.cols.map(q=>{ if(!q) return NaN; let o = 0; for(const g of q){ if(on[g.m]) return o; o += g.top-g.btm; } return NaN; }), ok = over.filter(isFinite), lo = 0, hi = Math.max(1, ...ok);
   const w = M.map.dx*s, h = M.map.dy*s;
   over.forEach((v,k)=>{ if(!M.map.cols[k]) return; x.fillStyle = isFinite(v) ? 'rgb('+mapHeatColor((v-lo)/(hi-lo),VIRIDIS_HEAT_STOPS).map(q=>Math.round(q*255)).join()+')' : '#2a2d33'; x.fillRect(ox+(k%N)*w-0.15, oy+(N-1-Math.floor(k/N))*h-0.15, w+0.3, h+0.3); });
