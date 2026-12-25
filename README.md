@@ -19,6 +19,7 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 - **Analyse** : coupe entre puits, isobathes, corrélation de puits, volumes et fourchettes P90–P50–P10
 - **Où forer ensuite** : carte d'incertitude (± en mètres), contrôle par validation croisée, et emplacements qui réduisent le plus le doute
 - **Exploiter** : carrière à ciel ouvert — fond dessiné sur la carte, gradins et banquettes, tonnage utile et stérile, durée, part bien connue, avancement dans le temps, fosse creusée en 3D et sur la coupe
+- **Fosse la plus rentable** : contour optimal d'après prix, coûts et pente des talus, retaillé en gradins ; comparaison à plusieurs prix et bénéfice actualisé
 - **Export** : figure PNG, rapport, PDF, CSV, raster géoréférencé, Shapefile
 
 ![Coupe entre puits](docs/coupe.png)
@@ -35,11 +36,12 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 - Porosité et teneur sont des moyennes par couche ou par corps, pas un champ 3D.
 - La fourchette d'un corps minéralisé vient d'un rééchantillonnage des puits ; elle n'inclut ni l'erreur d'analyse ni celle de densité.
 - Filon et cheminée supposent un seul corps simple : ni ramification, ni pli en S. Les failles sont verticales, à rejet vertical.
+- La fosse optimale suppose la même teneur partout dans un corps et ne compte ni investissement de départ ni piste d'accès.
 - Outil d'étude : ne convient pas à une déclaration officielle de réserves ou de ressources.
 
 ## Tests
 
 ```
 npm i playwright && npx playwright install chromium
-node tests/smoke.js & node tests/exploitation.js & wait
+node tests/smoke.js & node tests/exploitation.js & node tests/fosse.js & wait
 ```
