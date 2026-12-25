@@ -192,6 +192,14 @@ try{
   #sectionOverlay .row{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);}
   #sectionOverlay .sec-body{flex:1 1 auto;min-height:0;overflow:auto;padding:10px;}
   #sectionOverlay canvas{width:100%;height:auto;display:block;}
+  #drawOverlay{position:absolute;inset:0;z-index:9;background:var(--ink);display:none;flex-direction:column;}
+  #drawOverlay.open{display:flex;}
+  #drawOverlay .row{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;}
+  #drawOverlay .sec-body{flex:1 1 auto;min-height:0;}
+  #drawOverlay canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;}
+  #drawOverlay select,#drawOverlay input{width:auto;}
+  #drawOverlay input{max-width:80px;}
+  #drawStatus{margin:0;padding:8px 12px;font-size:12.5px;color:var(--paper-dim);border-top:1px solid var(--line);}
   .panel summary:hover{color:var(--core-light);}
   .panel summary:hover::before{color:var(--core-light);}
   .controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end;}
@@ -512,6 +520,7 @@ try{
   </div>
   <div class="ribbon-dropdown" data-group="mine">
     <button class="ribbon-tab" data-target="panelPit">🚜 <span data-i18n="tab.pit">Carrière</span></button>
+    <button class="ribbon-tab" data-target="panelUg">⛏️ <span data-i18n="tab.ug">Mine souterraine</span></button>
   </div>
   <div class="ribbon-dropdown" data-group="export">
     <button class="ribbon-tab" data-target="panelLayout">🖼️ <span data-i18n="tab.layout">Mise en page</span></button>
@@ -979,6 +988,7 @@ try{
           <option value="amas" data-i18n="ob.shapeBlob">Amas (boule, lentille)</option>
           <option value="filon" data-i18n="ob.shapeVein">Filon (feuillet mince)</option>
           <option value="cheminee" data-i18n="ob.shapePipe">Cheminée (tube)</option>
+          <option value="libre" data-i18n="ob.shapeFree">Dessinée sur des coupes</option>
         </select>
       </div>
       <div class="f">
@@ -1229,6 +1239,35 @@ try{
     <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="pitIn3D" checked onchange="buildCutFace()"><span data-i18n="pit.in3d">Creuser la fosse dans la vue 3D</span></label>
     <div class="row"><button class="btn-ghost" onclick="exportPit()" data-i18n="pit.csv">⬇ Tonnages par gradin (CSV)</button></div>
     <div class="note" data-i18n-html="pit.note">Tu fixes le <b>fond</b>, l'outil remonte les gradins jusqu'au sol. Sur la carte, glisse un coin pour déplacer le contour ; les couleurs montrent l'épaisseur à enlever avant d'atteindre le matériau. « Bien connu » veut dire que l'épaisseur y est estimée à 25 % près d'après les forages. Pour importer un relief, crée une couche « Terrain » et colle son toit dans « Points de contrôle ». « Fosse la plus rentable » cherche le contour qui laisse le plus gros bénéfice entre prix de vente et coûts, sans dépasser la pente des talus ni la zone modélisée ; la teneur est supposée égale partout dans un corps. Étude préliminaire : ni investissement de départ, ni piste d'accès, ni eau, ni stabilité des talus ne sont calculées, donc le stérile est un peu sous-estimé.</div>
+  </details>
+
+  <details class="panel" id="panelUg">
+    <summary data-i18n="panel.ug">Mine souterraine</summary>
+    <div class="row">
+      <button class="btn" onclick="proposeUg()" data-i18n="ug.propose">Proposer une mine</button>
+      <button class="btn-ghost" onclick="deleteUg()" data-i18n="ug.delete">Supprimer</button>
+    </div>
+    <div class="note" id="ugStatus" role="status"></div>
+    <div id="ugResult"></div>
+    <div class="f" id="ugPhaseRow" style="margin:12px 0;"><span id="ugPhaseLabel"></span><input type="range" id="ugPhase" min="0" max="100" value="100" oninput="applyUg()"></div>
+    <div class="f" style="margin-top:12px;"><span data-i18n="pit.useful">Matériaux vendus et prix (le reste est du stérile)</span><div id="ugMats"></div></div>
+    <div class="controls-grid">
+      <div class="f"><span data-i18n="ug.level">Hauteur entre niveaux (m)</span><input type="number" id="ugLevel" min="3" max="200" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.stope">Longueur des chantiers (m)</span><input type="number" id="ugStope" min="3" max="200" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.minW">Largeur minimale de travail (m)</span><input type="number" id="ugMinW" min="0" max="50" step="0.5" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.dil">Stérile arraché à chaque paroi (m)</span><input type="number" id="ugDil" min="0" max="10" step="0.1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.crown">Roche laissée sous la surface (m)</span><input type="number" id="ugCrown" min="0" max="500" step="5" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.extraction">Part extraite, piliers déduits (%)</span><input type="number" id="ugExtraction" min="5" max="100" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.recovery">Part réellement vendue (%)</span><input type="number" id="ugRecovery" min="1" max="100" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.mineCost">Extraire une tonne ($)</span><input type="number" id="ugMineCost" min="0" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.procCost">Traiter une tonne ($)</span><input type="number" id="ugProcCost" min="0" step="1" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.devCost">Creuser un mètre de galerie ($)</span><input type="number" id="ugDevCost" min="0" step="100" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.rate">Production (tonnes par an)</span><input type="number" id="ugRate" min="1" step="10000" onchange="onUgParam()"></div>
+      <div class="f"><span data-i18n="ug.discount">Taux d'actualisation (%)</span><input type="number" id="ugDiscount" min="0" max="50" step="1" onchange="onUgParam()"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="ugIn3D" checked onchange="applyUg()"><span data-i18n="ug.in3d">Montrer la mine dans la vue 3D</span></label>
+    <div class="row"><button class="btn-ghost" onclick="exportUg()" data-i18n="ug.csv">⬇ Tableau par niveau (CSV)</button></div>
+    <div class="note" data-i18n-html="ug.note">L'outil découpe le minerai en <b>chantiers</b>, garde ceux qui paient leur extraction, les relie par des <b>galeries</b> à chaque niveau, puis par une <b>rampe</b> à 14 %. Il ne descend pas plus bas que ce qui rembourse la rampe. S'il y a une fosse, la mine commence dessous. La mine est dessinée par-dessus la roche pour rester visible. Étude préliminaire : ni solidité de la roche, ni eau, ni aération, ni investissement de départ ne sont calculés.</div>
   </details>
 
   <details class="panel" id="panelMeasure">
@@ -1749,6 +1788,18 @@ try{
         <button class="btn-ghost" style="margin-left:auto;" onclick="exportSection()">⬇ PNG</button>
         <button class="btn-ghost" onclick="closeSection()">✕</button></div>
       <div class="sec-body"><canvas id="sectionCanvas" width="1600" height="900"></canvas></div>
+    </div>
+    <div id="drawOverlay">
+      <div class="row"><b data-i18n="draw.title">Dessiner le gisement</b>
+        <label><span data-i18n="draw.dir">Coupe</span> <select id="drawAz" onchange="setDrawFrame()"><option value="90" data-i18n="draw.ew">Ouest–Est</option><option value="0" data-i18n="draw.ns">Sud–Nord</option><option value="45" data-i18n="draw.sw">SO–NE</option><option value="135" data-i18n="draw.nw">NO–SE</option></select></label>
+        <label><span data-i18n="draw.gap">Espacement (m)</span> <input type="number" id="drawGap" min="1" step="5" onchange="setDrawFrame()"></label>
+        <span style="white-space:nowrap;"><button class="btn-ghost" onclick="moveDraw(-1)" aria-label="Coupe précédente">◀</button> <span id="drawWhere" style="display:inline-block;min-width:56px;text-align:center;"></span> <button class="btn-ghost" onclick="moveDraw(1)" aria-label="Coupe suivante">▶</button></span>
+        <label><span data-i18n="draw.part">Morceau</span> <select id="drawPart" onchange="setDrawPart(this.value)"></select></label>
+        <button class="btn-ghost" onclick="copyShapeToDraw()" data-i18n="draw.copy">Partir de la forme calculée</button>
+        <button class="btn-ghost" onclick="clearDraw()" data-i18n="draw.clear">Effacer ce contour</button>
+        <button class="btn" style="margin-left:auto;" onclick="closeDraw()">OK</button></div>
+      <div class="sec-body"><canvas id="drawCanvas"></canvas></div>
+      <div id="drawStatus" role="status"></div>
     </div>
     <div id="navHint">🖱 Clic gauche + glisser : rotation · Molette : zoom · Clic droit + glisser : déplacement</div>
   </div>
@@ -2983,6 +3034,36 @@ const I18N = { fr:{}, en:{
   'ob.shapeBlob': 'Blob (ball, lens)',
   'ob.shapeVein': 'Vein (thin sheet)',
   'ob.shapePipe': 'Pipe (tube)',
+  'ob.shapeFree': 'Drawn on sections',
+  'draw.title': 'Draw the deposit',
+  'draw.dir': 'Section',
+  'draw.ew': 'West–East',
+  'draw.ns': 'South–North',
+  'draw.sw': 'SW–NE',
+  'draw.nw': 'NW–SE',
+  'draw.gap': 'Spacing (m)',
+  'draw.part': 'Piece',
+  'draw.copy': 'Start from the computed shape',
+  'draw.clear': 'Erase this outline',
+  'tab.ug': 'Underground mine',
+  'panel.ug': 'Underground mine',
+  'ug.propose': 'Suggest a mine',
+  'ug.delete': 'Delete',
+  'ug.level': 'Height between levels (m)',
+  'ug.stope': 'Stope length (m)',
+  'ug.minW': 'Minimum mining width (m)',
+  'ug.dil': 'Waste mined off each wall (m)',
+  'ug.crown': 'Rock left under the surface (m)',
+  'ug.extraction': 'Share extracted, pillars deducted (%)',
+  'ug.recovery': 'Share actually sold (%)',
+  'ug.mineCost': 'Mining one tonne ($)',
+  'ug.procCost': 'Processing one tonne ($)',
+  'ug.devCost': 'One metre of tunnel ($)',
+  'ug.rate': 'Output (tonnes per year)',
+  'ug.discount': 'Discount rate (%)',
+  'ug.in3d': 'Show the mine in the 3D view',
+  'ug.csv': '⬇ Table per level (CSV)',
+  'ug.note': 'The tool splits the ore into <b>stopes</b>, keeps those that pay for themselves, links them with <b>galleries</b> level by level, then with a <b>ramp</b> at 14%. It goes no deeper than what pays for the ramp. If a pit exists, the mine starts below it. The mine is drawn on top of the rock so that it stays visible. Preliminary study: rock strength, water, ventilation and up-front investment are not computed.',
   'ob.long': 'Elongation (1 = none, 4 = cigar)',
   'ob.longAz': 'Elongation direction (°)',
   'ob.plunge': 'Elongation plunge (°)',
@@ -3254,6 +3335,7 @@ window.setLanguage = function(lang){
   if(card.style.display!=='none') showSceneCard(card.dataset.id);
   syncDrillPlan(true);
   syncPitPanel(true);
+  syncUgPanel();
 }
 captureI18nDefaults();
 (function initLanguage(){
@@ -7929,7 +8011,7 @@ function collectAppState(){
     pasteSurvey: val('pasteSurvey'),
     wells, layers, layerIdSeq, layerPicks, layerActive, structuralControlPointsByLayer, layerVolParams,
     faults, faultIdSeq, seismicImages, seismicIdSeq, structuralVectors, structuralVectorIdSeq,
-    oreBodies, oreBodyIdSeq, lithoColors, pit,
+    oreBodies, oreBodyIdSeq, lithoColors, pit, ug,
     center, centerIsSet, valueRanges, outlierWellNames,
     settings: {
       colorMode: val('colorMode'), verticalMode: val('verticalMode'), colorScheme: val('colorScheme'),
@@ -7984,6 +8066,7 @@ function applyAppState(state, opts){
     showSceneCard(null);
     lithoColors = state.lithoColors || {};
     pit = readPit(state.pit);
+    ug = readUg(state.ug);
     layerStats = {}; layerGridData = {};
     if(state.layers){
       layers = state.layers;
@@ -8126,6 +8209,7 @@ function applyAppState(state, opts){
       if(state.projectName) lastProjectName = state.projectName;
     }
   }catch(err){
+    pitHold = false;
     console.error(err);
     if(!silent) alert('Erreur lors du chargement de la sauvegarde : ' + err.message);
   }
@@ -8148,6 +8232,7 @@ window.undoLastAction = function(){
   if(undoStack.length===0) return;
   const snapshot = undoStack.pop();
   applyAppState(snapshot, {silent:true});
+  if(drawing) paintDraw();
   renderUndoButton();
 }
 function renderUndoButton(){
@@ -8468,6 +8553,7 @@ function buildDemoState(id){
   };
 }
 window.loadDemoScene = function(id){
+  if(drawing) closeDraw();
   pushUndoSnapshot();
   applyAppState(buildDemoState(id), {silent:true});
   ['layerWells','layerNorth','layerScale','layerFaults','layerVectors','layerOreBodies'].forEach(k=>{ const el = document.getElementById(k); if(el && !el.checked) el.click(); });
@@ -8655,7 +8741,7 @@ function buildGroundModel(want){
     fields.forEach(o=> oreSpans(o.f, x+(o.thin?jx:0), y+(o.thin?jy:0)).forEach(([b,t])=> putSegment(segs, b, t, o.m)));
     return segs;
   };
-  const M = {sig, ground, mats, box, column};
+  const M = {sig, ground, mats, box, column, fields};
   // Vue d'ensemble : sert à la carte, à la proposition de fosse et à la hauteur maximale du sol.
   const N = 44, map = {n:N, dx:(box.x1-box.x0)/N, dy:(box.y1-box.y0)/N, cols:[]};
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) map.cols.push(column(box.x0+(i+0.5)*map.dx, box.y0+(j+0.5)*map.dy));
@@ -9048,8 +9134,7 @@ window.onPitParam = function(){
   const q = Object.assign({}, pit || Object.assign({}, PIT_DEFAULTS, {poly:[[0,0],[1,0],[0,1]]}));
   Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const v = document.getElementById(id).value; q[k] = v==='' ? null : v; });
   q.ground = document.getElementById('pitGround').value || 'auto';
-  q.mats = [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value);
-  q.prices = Object.assign({}, q.prices); document.querySelectorAll('#pitMats input[data-price]').forEach(e=>{ if(e.value!=='' && e.value!==e.defaultValue) q.prices[e.dataset.price] = Number(e.value); });
+  Object.assign(q, readMatRows('pitMats', q.prices));
   if(!pit) return;
   if(pit.auto) q.floor = pit.floor;
   pit = readPit(q); pitChanged();
@@ -9113,12 +9198,17 @@ const pitWhy = k => ({
   poor:tr2('Aucune fosse rentable à ces prix et ces coûts, avec cette pente et cette largeur de fond.','No profitable pit at these prices and costs, with this slope and floor width.'),
   high:tr2('Le fond est plus haut que le sol : baisse son altitude.','The floor is above the ground: lower its elevation.')})[k];
 const tonnes = t => t>=1e6 ? (t/1e6).toFixed(t>=1e7?1:2)+' Mt' : t>=1e3 ? (t/1e3).toFixed(0)+' kt' : t>=10 ? t.toFixed(0)+' t' : t>0 ? Number(t.toPrecision(2))+' t' : '0 t';
+const matRows = (mats, chosen, p, handler) => mats.map(m=>`<label style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;padding:3px 0;text-transform:none;letter-spacing:0;"><input type="checkbox" value="${escapeHtml(m.id)}" ${chosen.includes(m.id)?'checked':''} onchange="${handler}()"><i style="width:11px;height:11px;flex:none;border-radius:2px;background:${escapeHtml(m.color)};"></i><span style="flex:1;color:inherit;">${escapeHtml(m.name)}</span>${p && chosen.includes(m.id) ? `<span style="margin-left:auto;white-space:nowrap;color:inherit;"><input type="number" min="0" data-price="${escapeHtml(m.id)}" value="${pitPrice(p,{id:m.id, ore:oreBodies.find(o=>o.id===m.id)})}" onchange="${handler}()" aria-label="${tr2('Prix de vente','Sale price')}" style="width:92px;"> ${m.id[0]==='B' ? tr2('$/t de métal','$/t of metal') : '$/t'}</span>` : ''}</label>`).join('')
+    || `<div class="note">${tr2('Active d\'abord des couches.','Activate layers first.')}</div>`;
+function readMatRows(id, prices){
+  const out = Object.assign({}, prices); document.querySelectorAll('#'+id+' input[data-price]').forEach(e=>{ if(e.value!=='' && e.value!==e.defaultValue) out[e.dataset.price] = Number(e.value); });
+  return {mats:[...document.querySelectorAll('#'+id+' input[type=checkbox]:checked')].map(e=>e.value), prices:out};
+}
 function syncPitPanel(){
   const mats = pitMatList(), key = mats.map(m=>m.id+m.name).join('|'), same = document.getElementById('pitMats').dataset.key===key;
   document.getElementById('pitMats').dataset.key = key;
   const chosen = pit ? pit.mats : !same ? [] : [...document.querySelectorAll('#pitMats input[type=checkbox]:checked')].map(e=>e.value);
-  document.getElementById('pitMats').innerHTML = mats.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;text-transform:none;letter-spacing:0;"><input type="checkbox" value="${escapeHtml(m.id)}" ${chosen.includes(m.id)?'checked':''} onchange="onPitParam()"><i style="width:11px;height:11px;flex:none;border-radius:2px;background:${escapeHtml(m.color)};"></i><span style="flex:1;color:inherit;">${escapeHtml(m.name)}</span>${pit && chosen.includes(m.id) ? `<input type="number" min="0" data-price="${escapeHtml(m.id)}" value="${pitPrice(pit,{id:m.id, ore:oreBodies.find(o=>o.id===m.id)})}" onchange="onPitParam()" aria-label="${tr2('Prix de vente','Sale price')}" style="width:92px;"> ${m.id[0]==='B' ? tr2('$/t de métal','$/t of metal') : '$/t'}` : ''}</label>`).join('')
-    || `<div class="note">${tr2('Active d\'abord des couches.','Activate layers first.')}</div>`;
+  document.getElementById('pitMats').innerHTML = matRows(mats, chosen, pit, 'onPitParam');
   const src = groundSources(), sel = document.getElementById('pitGround'), cur = pit ? pit.ground : (sel.value||'auto');
   sel.innerHTML = [['auto',tr2('Automatique','Automatic')], ...(src.collars.length>=4 ? [['collars',tr2('Têtes de forage','Drill collars')]] : []), ...src.surfaces.map(s=>[s.id,tr2('Toit de ','Top of ')+s.name])].map(([v,t])=>`<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join('');
   sel.value = [...sel.options].some(o=>o.value===cur) ? cur : 'auto';
@@ -9212,6 +9302,193 @@ window.exportPit = function(){
   triggerDownload(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'})), 'geomodeler-carriere.csv', true);
 }
 
+/* ---------- mine souterraine ----------
+   Le minerai est découpé en chantiers (hauteur d'un niveau, longueur fixe). Le stérile arraché aux
+   parois et la largeur minimale se calculent sur la surface réelle du corps, donc quel que soit son
+   pendage. Un chantier est gardé s'il paie son extraction ; les galeries d'un niveau forment l'arbre
+   le plus court, élagué des branches qui coûtent plus que ce qu'elles relient ; la rampe s'arrête
+   au niveau qui rapporte encore plus qu'elle ne coûte. */
+const UG_DEFAULTS = {mats:[], prices:{}, level:25, stope:15, minW:2, dil:0.5, crown:30, extraction:80, recovery:90, mineCost:40, procCost:12, devCost:4000, rate:200000, discount:8};
+const UG_LIMITS = {level:[3,200], stope:[3,200], minW:[0,50], dil:[0,10], crown:[0,500], extraction:[5,100], recovery:[1,100], mineCost:[0,1e6], procCost:[0,1e6], devCost:[0,1e7], rate:[1,1e12], discount:[0,50]};
+const RAMP = {grade:0.14, radius:22};
+let ug = null, ugRun = null, ugMesh = null;
+function readUg(u){
+  if(!u || !Array.isArray(u.mats)) return null;
+  const out = {mats:u.mats.map(String), prices:{}};
+  Object.entries(u.prices||{}).forEach(([k,v])=>{ if(v!=null && v!=='' && isFinite(v) && v>=0) out.prices[k] = Number(v); });
+  Object.entries(UG_LIMITS).forEach(([k,[lo,hi]])=>{ const v = Number(u[k]); out[k] = u[k]!=null && u[k]!=='' && isFinite(v) ? Math.min(hi,Math.max(lo,v)) : UG_DEFAULTS[k]; });
+  return out;
+}
+const shapeTriangles = c => c.vein ? veinTriangles(c) : fieldTriangles(c);
+function computeUg(u, pitNow){
+  const M = buildGroundModel(pit ? pit.ground : 'auto');
+  if(!M) return {error:'model'};
+  const sold = M.mats.map((m,i)=> i>0 && u.mats.includes(m.id));
+  if(!sold.some(Boolean)) return {error:'mats'};
+  if(!M.mats.some((m,i)=>sold[i] && pitPrice(u,m)>0)) return {error:'price'};
+  // Sous le sol, et sous la fosse s'il y en a une : épaisseur de roche laissée en place.
+  const roof = (x,y,g) => Math.min(g, pitNow ? pitNow.surface(x,y) : Infinity)-u.crown;
+  const Wx = M.box.x1-M.box.x0, Wy = M.box.y1-M.box.y0, L = Math.max(u.stope, Math.max(Wx,Wy)/60), R = Math.max(3,Math.min(8,Math.round(L/(Math.max(Wx,Wy)/168)))), c = L/R, nx = Math.ceil(Wx/c), ny = Math.ceil(Wy/c);
+  const cols = [], skin = []; let low = Infinity, high = -Infinity;
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const x = M.box.x0+(i+0.5)*c, y = M.box.y0+(j+0.5)*c, q = jitterColumn(M,j*nx+i,x,y,c); if(!q) continue;
+    const top = roof(x,y,q[0].top), keep = q.filter(s=>sold[s.m] && s.btm<top).map(s=>({m:s.m, b:s.btm, t:Math.min(s.top,top), cut:s.top>top}));
+    if(!keep.length) continue;
+    cols.push({x,y,keep}); keep.forEach(s=>{ low = Math.min(low,s.b); high = Math.max(high,s.t); if(!M.mats[s.m].ore){ skin.push([x,y,s.b+1e-3,c*c,1]); if(!s.cut) skin.push([x,y,s.t-1e-3,c*c,1]); } });
+  }
+  if(!cols.length) return {error:'none'};
+  M.fields.forEach(o=>{ if(!sold[o.m]) return; const t = shapeTriangles(o.f); for(let k=0;k<t.length;k+=9){
+    const a = [t[k+3]-t[k],t[k+4]-t[k+1],t[k+5]-t[k+2]], b = [t[k+6]-t[k],t[k+7]-t[k+1],t[k+8]-t[k+2]], n = [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], S = Math.hypot(...n)/2; if(!(S>0)) continue;
+    const x = (t[k]+t[k+3]+t[k+6])/3, y = (t[k+1]+t[k+4]+t[k+7])/3, v = (t[k+2]+t[k+5]+t[k+8])/3, g = M.ground.at(x,y); if(isFinite(g) && v<roof(x,y,g)) skin.push([x,y,v,S,Math.abs(n[2])/2/S]); } });
+  const V0 = cols.reduce((a,q)=>a+q.keep.reduce((s,k)=>s+(k.t-k.b)*c*c,0),0), S0 = skin.reduce((a,k)=>a+k[3],0), thick = S0>0 ? 2*V0/S0 : 0, flat = S0>0 ? skin.reduce((a,k)=>a+k[3]*k[4],0)/S0 : 0;
+  const unit = M.mats.map((m,i)=> sold[i] ? m.density*pitPrice(u,m)*(m.ore ? m.grade||0 : 1)*u.recovery/100 : 0), host = M.mats[0].density, cost = u.mineCost+u.procCost, ex = u.extraction/100, H = u.level, nm = M.mats.length;
+  const plan = (ox,oy,oz) => {
+    const map = new Map(), at = (x,y,v) => { const i = Math.floor((x-M.box.x0)/L+ox), j = Math.floor((y-M.box.y0)/L+oy), k = Math.floor((v-low)/H+oz), id = (k+5)*4e6+(j+5)*2000+i+5; let s = map.get(id); if(!s) map.set(id, s = {k, vol:new Float64Array(nm), V:0, S:0, x:0, y:0, x0:Infinity, x1:-Infinity, y0:Infinity, y1:-Infinity, b:Infinity, t:-Infinity}); return s; };
+    cols.forEach(q=>q.keep.forEach(s=>{ let b = s.b; while(b<s.t-1e-9){ const k = Math.floor((b-low)/H+oz+1e-9), t = Math.min(s.t, low+(k+1-oz)*H); const z = at(q.x,q.y,(b+t)/2), v = (t-b)*c*c; z.vol[s.m] += v; z.V += v; z.x += v*q.x; z.y += v*q.y; z.x0 = Math.min(z.x0,q.x-c/2); z.x1 = Math.max(z.x1,q.x+c/2); z.y0 = Math.min(z.y0,q.y-c/2); z.y1 = Math.max(z.y1,q.y+c/2); z.b = Math.min(z.b,b); z.t = Math.max(z.t,t); b = t; } }));
+    skin.forEach(([x,y,v,S])=>{ at(x,y,v).S += S; });
+    const levels = new Map();
+    map.forEach(s=>{
+      if(!(s.V>0)) return;
+      s.x /= s.V; s.y /= s.V;
+      s.mined = Math.max(s.V, u.minW*s.S/2)+u.dil*s.S;
+      s.ore = s.vol.reduce((a,v,m)=>a+v*M.mats[m].density,0)*ex; s.waste = (s.mined-s.V)*host*ex;
+      s.gain = s.vol.reduce((a,v,m)=>a+v*unit[m],0)*ex-(s.ore+s.waste)*cost;
+      if(s.gain>0){ if(!levels.has(s.k)) levels.set(s.k,[]); levels.get(s.k).push(s); }
+    });
+    return [...levels.entries()].sort((a,b)=>b[0]-a[0]).map(([k,list])=>Object.assign({k, z:low+(k-oz)*H}, stopeTree(list,u.devCost))).filter(l=>l.gain>0);
+  };
+  let best = null;
+  [0,1/3,2/3].forEach(oz=>[0,0.5].forEach(ox=>[0,0.5].forEach(oy=>{ const l = plan(ox,oy,oz), g = l.reduce((a,q)=>a+q.gain,0); if(!best || g>best.g) best = {g, levels:l}; })));
+  if(!best.levels.length) return {error:'poor', thick, flat};
+  // Rampe : au plus près des niveaux, à l'écart des chantiers, du minerai et de la fosse.
+  const flatStopes = best.levels.flatMap(l=>l.stopes), link = (l,x,y) => { let d = Infinity, s = null; l.stopes.forEach(q=>{ const e = Math.hypot(q.x-x,q.y-y); if(e<d){ d = e; s = q; } }); return {d:Math.max(0,d-RAMP.radius), s}; };
+  let ramp = null;
+  for(let j=0;j<26;j++) for(let i=0;i<26;i++){
+    const x = M.box.x0+(i+0.5)*Wx/26, y = M.box.y0+(j+0.5)*Wy/26, g = M.ground.at(x,y); if(!isFinite(g) || (pitNow && pitNow.surface(x,y)<g+1)) continue;
+    let near = Infinity; for(const s of flatStopes) near = Math.min(near, Math.hypot(Math.max(s.x0-x,0,x-s.x1),Math.max(s.y0-y,0,y-s.y1))); // distance au bord du chantier
+    const score = best.levels.reduce((a,l)=>a+link(l,x,y).d,0)+(near<RAMP.radius+20 ? 1e6+(RAMP.radius+20-near)*1e4 : 0);
+    if(!ramp || score<ramp.score) ramp = {x,y,g,score};
+  }
+  if(!ramp) return {error:'ramp', thick, flat};
+  let sum = 0, top = null, deep = 0;
+  best.levels.forEach((l,i)=>{ const q = link(l,ramp.x,ramp.y); l.link = q.d; l.door = q.s; l.net = l.gain-q.d*u.devCost; sum += Math.max(0,l.net); const net = sum-(ramp.g-l.z)/RAMP.grade*u.devCost; if(l.net>0 && (!top || net>top.net)) top = {net, i}; });
+  if(!top || !(top.net>0)) return {error:'poor', thick, flat};
+  const levels = best.levels.slice(0,top.i+1).filter(l=>l.net>0); deep = levels[levels.length-1].z;
+  // Ordre : de haut en bas, et du fond des galeries vers la rampe.
+  const order = levels.flatMap(l=>l.stopes.slice().sort((a,b)=>Math.hypot(b.x-ramp.x,b.y-ramp.y)-Math.hypot(a.x-ramp.x,a.y-ramp.y)));
+  const vol = new Float64Array(nm); let ore = 0, waste = 0, inOre = 0, sure = 0; order.forEach(s=>{ s.vol.forEach((v,m)=>vol[m]+=v*ex); ore += s.ore; waste += s.waste; });
+  M.mats.forEach((m,i)=>{ if(!sold[i]) return; const f = knownness(m); order.forEach(s=>{ if(s.vol[i]>0 && f(s.x,s.y)) sure += s.vol[i]*m.density*ex; }); });
+  cols.forEach(q=>q.keep.forEach(s=>{ inOre += (s.t-s.b)*c*c*M.mats[s.m].density; }));
+  const gallery = levels.reduce((a,l)=>a+l.link+l.length,0), rampM = (ramp.g-deep)/RAMP.grade;
+  return {u, M, L, levels, order, ramp, deep, gallery, rampM, ore, waste, sure, inOre, thick, flat, profit:top.net, underPit:!!pitNow, metals:M.mats.map((m,i)=>sold[i] && m.grade>0 && vol[i]>0 ? {name:m.ore.el1Name||m.name, t:vol[i]*m.density*m.grade, unit:m.ore.el1Unit} : null).filter(Boolean)};
+}
+// Arbre de galeries le plus court (Prim), puis les branches qui ne remboursent pas leur galerie sont coupées.
+function stopeTree(list, dev){
+  const root = list.reduce((a,b)=>b.gain>a.gain?b:a), D = list.map(()=>Infinity), up = list.map(()=>-1), done = list.map(()=>false), order = []; let cur = list.indexOf(root); D[cur] = 0;
+  while(cur>=0){ done[cur] = true; order.push(cur); let next = -1; for(let i=0;i<list.length;i++){ if(done[i]) continue; const d = Math.hypot(list[i].x-list[cur].x,list[i].y-list[cur].y); if(d<D[i]){ D[i] = d; up[i] = cur; } if(next<0 || D[i]<D[next]) next = i; } cur = next; }
+  const g = list.map(s=>s.gain); for(let k=order.length-1;k>0;k--){ const i = order[k]; g[up[i]] += Math.max(0,g[i]-D[i]*dev); }
+  const keep = list.map(()=>false), edges = []; let length = 0; order.forEach((i,k)=>{ if(!k){ keep[i] = true; return; } if(keep[up[i]] && g[i]-D[i]*dev>0){ keep[i] = true; edges.push([list[up[i]],list[i]]); length += D[i]; } });
+  return {stopes:list.filter((_,i)=>keep[i]), edges, length, gain:g[order[0]]};
+}
+const ugMethod = r => r.flat>0.8 && r.thick<15 ? {name:tr2('chambres et piliers (corps plat)','room and pillar (flat body)'), extraction:65, mineCost:35}
+  : r.thick<8 || (r.flat>0.64 && r.thick<15) ? {name:tr2('tranches remblayées (corps mince ou peu penché)','backfilled cuts (thin or gently dipping body)'), extraction:85, mineCost:80}
+  : {name:tr2('grandes chambres par sous-niveaux (corps épais)','sublevel open stopes (thick body)'), extraction:80, mineCost:40};
+const ugWhy = k => k==='poor' ? tr2('Aucune mine souterraine rentable à ces prix et ces coûts.','No profitable underground mine at these prices and costs.')
+  : k==='none' ? tr2('Pas de minerai assez profond : tout est au-dessus de la roche à laisser en place.','No ore deep enough: all of it lies above the rock to leave in place.')
+  : k==='ramp' ? tr2('Aucune place pour la rampe hors de la fosse.','No room for the ramp outside the pit.') : pitWhy(k);
+const ugColor = t => new THREE.Color('#5fd0ff').lerp(new THREE.Color('#8f5bff'), t);
+function applyUg(){
+  if(ugMesh){ labelScene.remove(ugMesh); ugMesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); ugMesh = null; }
+  if(pitHold) return;
+  if(!ug) ugRun = null;
+  else {
+    const M = buildGroundModel(pit ? pit.ground : 'auto'), P = pit && pitRun && !pitRun.error ? pitRun : null, sig = M ? JSON.stringify(ug)+M.sig+(P ? P.sig : '') : '';
+    if(!ugRun || ugRun.sig!==sig || !M){ ugRun = computeUg(ug,P); ugRun.sig = sig; }
+  }
+  syncUgPanel();
+  if(!ugRun || ugRun.error || !document.getElementById('ugIn3D').checked) return;
+  const r = ugRun, S = 1/500, SZ = S*exag, X = x=>-(x-center.x)*S, Z = y=>(y-center.y)*S, share = document.getElementById('ugPhase').value/100, total = r.ore+r.waste, zs = r.levels.map(l=>l.k), k0 = Math.max(...zs), k1 = Math.min(...zs);
+  ugMesh = new THREE.Group();
+  let acc = 0; const cut = r.order.filter(s=>{ acc += s.ore+s.waste; return acc<=total*share+1e-6*total; }), d = new THREE.Object3D(), started = new Set(cut.map(s=>s.k)), deep = r.levels.filter(l=>started.has(l.k));
+  if(cut.length){
+    const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.8}), cut.length), lines = [];
+    cut.forEach((s,i)=>{
+      const w = (s.x1-s.x0)*0.94*S, h = (s.t-s.b)*0.94*SZ, l = (s.y1-s.y0)*0.94*S, x = X((s.x0+s.x1)/2), y = (s.b+s.t)/2*SZ, z = Z((s.y0+s.y1)/2);
+      d.position.set(x,y,z); d.scale.set(w,h,l); d.updateMatrix(); boxes.setMatrixAt(i,d.matrix); boxes.setColorAt(i,ugColor(k0===k1 ? 0 : (k0-s.k)/(k0-k1)));
+      const q = [-1,1].flatMap(a=>[-1,1].flatMap(b=>[-1,1].map(e=>[x+a*w/2,y+b*h/2,z+e*l/2]))); [[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]].forEach(([a,b])=>lines.push(...q[a],...q[b]));
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lines,3));
+    ugMesh.add(boxes, new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x0c1420})));
+  }
+  const tubes = (list,color,rad) => { // tronçons de galerie
+    if(!list.length) return; const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(rad,rad,1,6), new THREE.MeshBasicMaterial({color}), list.length), up = new THREE.Vector3(0,1,0);
+    list.forEach(([a,b],i)=>{ const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), v = q.clone().sub(p), l = v.length()||1e-6; d.position.copy(p).add(q).multiplyScalar(0.5); d.quaternion.setFromUnitVectors(up,v.divideScalar(l)); d.scale.set(1,l,1); d.updateMatrix(); m.setMatrixAt(i,d.matrix); });
+    ugMesh.add(m);
+  };
+  const rad = Math.max(2.5, r.L*0.12)*S, {x, y, g} = r.ramp, bottom = deep.length ? deep[deep.length-1].z : g, spin = [], turn = z=>{ const a = (g-z)/RAMP.grade/RAMP.radius; return [X(x+RAMP.radius*Math.cos(a)), z*SZ, Z(y+RAMP.radius*Math.sin(a))]; };
+  const n = Math.min(4000,Math.ceil((g-bottom)/RAMP.grade/RAMP.radius/0.4)); for(let i=0;i<n;i++) spin.push([turn(g-(g-bottom)*i/n), turn(g-(g-bottom)*(i+1)/n)]);
+  tubes(spin,'#ffffff',rad*0.8);
+  tubes(deep.flatMap(l=>[[turn(l.z),[X(l.door.x),l.z*SZ,Z(l.door.y)]]].concat(l.edges.map(([a,b])=>[[X(a.x),l.z*SZ,Z(a.y)],[X(b.x),l.z*SZ,Z(b.y)]]))),'#ffe08a',rad*0.7);
+  labelScene.add(ugMesh);
+}
+function drawUgProfile(ctx, ds, at, px, py){
+  if(!ugRun || ugRun.error) return;
+  const r = ugRun, ks = r.levels.map(l=>l.k), k0 = Math.max(...ks), k1 = Math.min(...ks);
+  r.order.forEach(s=>{ let a = null; const flush = b => { if(a!==null){ ctx.fillStyle = '#'+ugColor(k0===k1 ? 0 : (k0-s.k)/(k0-k1)).getHexString(); ctx.globalAlpha = 0.75; ctx.fillRect(px(a),py(s.t),Math.max(2,px(b)-px(a)),py(s.b)-py(s.t)); ctx.globalAlpha = 1; ctx.strokeStyle = '#0c1420'; ctx.lineWidth = 1.5; ctx.strokeRect(px(a),py(s.t),Math.max(2,px(b)-px(a)),py(s.b)-py(s.t)); a = null; } };
+    ds.forEach(d=>{ const q = at(d), on = q.x>=s.x0 && q.x<=s.x1 && q.y>=s.y0 && q.y<=s.y1; if(on && a===null) a = d; if(!on) flush(d); }); flush(ds[ds.length-1]); });
+}
+/* ----- panneau ----- */
+const UG_FIELDS = {ugLevel:'level', ugStope:'stope', ugMinW:'minW', ugDil:'dil', ugCrown:'crown', ugExtraction:'extraction', ugRecovery:'recovery', ugMineCost:'mineCost', ugProcCost:'procCost', ugDevCost:'devCost', ugRate:'rate', ugDiscount:'discount'};
+function ugChanged(){ buildCutFace(); scheduleAutosave(); }
+window.onUgParam = function(){
+  if(!ug) return;
+  const q = Object.assign({}, ug, readMatRows('ugMats', ug.prices)); Object.entries(UG_FIELDS).forEach(([id,k])=>{ q[k] = document.getElementById(id).value; });
+  ug = readUg(q); ugChanged();
+}
+window.proposeUg = function(){
+  const M = buildGroundModel(pit ? pit.ground : 'auto'); if(!M) return setStatusEl('ugStatus', ugWhy('model'), 'fail');
+  let {mats} = readMatRows('ugMats',{}); if(!mats.length) mats = pitDefaultMats(M);
+  if(!mats.length) return setStatusEl('ugStatus', ugWhy('mats'), 'fail');
+  setStatusEl('ugStatus', tr2('Découpe du minerai en chantiers…','Splitting the ore into stopes…'));
+  setTimeout(()=>{
+    pushUndoSnapshot();
+    const P = pit && pitRun && !pitRun.error ? pitRun : null, prices = Object.assign({}, pit ? pit.prices : {}, ug ? ug.prices : {}); let u = readUg(Object.assign({}, UG_DEFAULTS, ug||{}, {mats, prices}));
+    if(!ug){ // méthode suggérée par la forme, et production tenant une quinzaine d'années
+      const a = computeUg(u,P); if(a.thick>0){ const m = ugMethod(a); u.extraction = m.extraction; u.mineCost = m.mineCost; u.minW = 2; }
+      const b = computeUg(u,P); if(!b.error) u.rate = roundRate((b.ore+b.waste)/15);
+    }
+    ug = u; document.getElementById('ugPhase').value = 100; ugChanged();
+  }, 30);
+}
+window.deleteUg = function(){ if(!ug) return; pushUndoSnapshot(); ug = null; ugChanged(); }
+function syncUgPanel(){
+  const mats = pitMatList(), box = document.getElementById('ugMats'), key = mats.map(m=>m.id+m.name).join('|'), chosen = ug ? ug.mats : box.dataset.key!==key ? [] : readMatRows('ugMats',{}).mats;
+  box.dataset.key = key; box.innerHTML = matRows(mats, chosen, ug, 'onUgParam');
+  Object.entries(UG_FIELDS).forEach(([id,k])=>{ const el = document.getElementById(id); if(document.activeElement!==el) el.value = (ug||UG_DEFAULTS)[k]; el.disabled = !ug; });
+  const r = ug && ugRun && !ugRun.error ? ugRun : null, out = document.getElementById('ugResult'); document.getElementById('ugPhaseRow').style.display = r ? '' : 'none';
+  if(!r){ out.innerHTML = ''; setStatusEl('ugStatus', ug && ugRun ? ugWhy(ugRun.error) : tr2('Aucune mine. L\'outil peut en proposer une dans le minerai coché.','No mine yet. The tool can suggest one in the ticked ore.'), ug && ugRun ? 'fail' : undefined); return; }
+  const t = r.ore+r.waste, years = t/ug.rate, share = document.getElementById('ugPhase').value/100, warn = [];
+  if(r.L>ug.stope*1.01) warn.push(tr2(`Zone très grande : les chantiers sont regroupés par ${Math.round(r.L)} m.`,`Very large area: stopes are grouped every ${Math.round(r.L)} m.`));
+  if(r.sure/r.ore<0.5) warn.push(tr2('Plus de la moitié du tonnage est mal connue : ajoute des forages.','More than half of the tonnage is poorly known: add drill holes.'));
+  setStatusEl('ugStatus', warn.length ? warn.join(' ') : r.underPit ? tr2('Mine calculée sous la fosse.','Mine computed below the pit.') : tr2('Mine calculée.','Mine computed.'), warn.length ? 'fail' : 'ok');
+  const open = r.underPit ? pitProfit(pitRun) : null, rows = [
+    [tr2('Méthode suggérée','Suggested method'), ugMethod(r).name],
+    [tr2('Minerai extrait','Ore mined'), `<b>${tonnes(r.ore)}</b>`], [tr2('dont bien connu','of which well known'), Math.round(100*r.sure/r.ore)+' %'],
+    [tr2('Part du gisement extraite','Share of the deposit mined'), Math.round(100*r.ore/r.inOre)+' %'], [tr2('Stérile mélangé','Waste mixed in'), `${tonnes(r.waste)} (${Math.round(100*r.waste/t)} %)`],
+    ...r.metals.map(q=>[escapeHtml(q.name)+tr2(' contenu',' contained'), `${tonnes(q.t)} (${formatGrade(q.t/t,q.unit)})`]),
+    [tr2('Chantiers et niveaux','Stopes and levels'), `${r.order.length} / ${r.levels.length}`], [tr2('Galeries','Galleries'), (r.gallery/1000).toFixed(1)+' km'], [tr2('Rampe','Ramp'), (r.rampM/1000).toFixed(1)+' km'],
+    [tr2('Profondeur atteinte','Depth reached'), Math.round(r.ramp.g-r.deep)+' m'], [tr2('Durée','Life'), years>=1.95 ? Math.round(years)+tr2(' ans',' years') : Math.max(1,Math.round(years*12))+tr2(' mois',' months')],
+    [tr2('Bénéfice estimé','Estimated profit'), `<b>${money(r.profit)}</b>`], [tr2(`Bénéfice actualisé à ${ug.discount} %`,`Profit discounted at ${ug.discount}%`), money(discounted(r.profit,years,ug.discount))],
+    ...(open!==null ? [[tr2('Fosse + souterrain','Pit + underground'), money(open+r.profit)]] : [])];
+  out.innerHTML = '<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;">'+rows.map(([a,b])=>`<tr><td style="padding:4px 6px 4px 0;border-bottom:1px solid var(--line);color:var(--paper-dim);">${a}</td><td style="padding:4px 0;border-bottom:1px solid var(--line);text-align:right;">${b}</td></tr>`).join('')+'</table>';
+  document.getElementById('ugPhaseLabel').textContent = tr2('Avancement : ','Progress: ')+Math.round(share*100)+' %'+(years>=1.95 ? tr2(` · vers l'année ${Math.round(years*share)} sur ${Math.round(years)}`,` · around year ${Math.round(years*share)} of ${Math.round(years)}`) : '');
+}
+window.exportUg = function(){
+  if(!ugRun || ugRun.error) return;
+  const sum = (l,k)=>l.stopes.reduce((a,s)=>a+s[k],0), rows = [['niveau','altitude_m','chantiers','minerai_t','sterile_t','galeries_m','gain_dollars']].concat(ugRun.levels.map((l,i)=>[i+1,l.z.toFixed(1),l.stopes.length,sum(l,'ore').toFixed(0),sum(l,'waste').toFixed(0),(l.length+l.link).toFixed(0),l.net.toFixed(0)]));
+  triggerDownload(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'})), 'geomodeler-souterrain.csv', true);
+}
+
 /* ---------- face de coupe (blocs pleins et noms des couches) ---------- */
 let cutFace = null;
 function textSprite(text, height, color){
@@ -9232,6 +9509,7 @@ function textSprite(text, height, color){
 function buildCutFace(){
   buildCutFaceOnly();
   applyPit();
+  applyUg();
 }
 function buildCutFaceOnly(){
   if(cutFace){ scene.remove(cutFace); labelScene.remove(cutFace.userData.labels); cutFace.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); cutFace = null; }
@@ -10146,8 +10424,8 @@ function oreRange(tagged, g, ob, threshold){
    intervalles d'altitude minéralisés (oreSpans). Fosse et coupe ne lisent que ces intervalles.
    Failles : les échantillons sont remis à leur place d'avant (altitude + rejet), la forme est
    construite là, puis chaque bloc redescend de son rejet. Failles verticales, rejet vertical. */
-const ORE_SHAPES = {amas:['Amas (boule, lentille)','Blob (ball, lens)'], filon:['Filon (feuillet mince)','Vein (thin sheet)'], cheminee:['Cheminée (tube)','Pipe (tube)']};
-const oreFaults = ob => ob.faulted ? activeFaults() : [];
+const ORE_SHAPES = {amas:['Amas (boule, lentille)','Blob (ball, lens)'], filon:['Filon (feuillet mince)','Vein (thin sheet)'], cheminee:['Cheminée (tube)','Pipe (tube)'], libre:['Dessinée sur des coupes','Drawn on sections']};
+const oreFaults = ob => ob.faulted && ob.shape!=='libre' ? activeFaults() : []; // un dessin suit déjà les failles
 function oreTagged(ob){
   const fs = oreFaults(ob);
   return oreSamples(ob).map(s=>{
@@ -10158,6 +10436,7 @@ function oreTagged(ob){
 // Rejet prolongé d'un bloc de faille, même pour un point juste de l'autre côté.
 const blockThrow = (fs,sig,x,y) => { const k = sig.split(','); return fs.reduce((t,f,i)=> t+(k[i]==='-1' ? faultThrowValueAt(f,x,y) : 0), 0); };
 const oreNoteText = k => ({
+  draw:tr2('Aucun contour dessiné. Ouvre « Dessiner » et pose un contour sur au moins une coupe.','No outline drawn. Open "Draw" and place an outline on at least one section.'),
   few:tr2('Il faut au moins 3 forages minéralisés pour cette forme.','This shape needs at least 3 mineralised holes.'),
   line:tr2('Les traversées sont alignées : impossible d\'orienter le filon. Ajoute un forage hors de la ligne, ou recrée le corps en donnant son pendage.','The crossings lie on one line: the vein cannot be oriented. Add a hole off the line, or rebuild the body with a dip.')})[k];
 const meanGrade = pts => { const g = pts.filter(t=>t.ind===1 && isFinite(t.phi)); return g.length ? g.reduce((s,t)=>s+t.phi,0)/g.length : null; };
@@ -10355,6 +10634,213 @@ function pipeBody(ob, pts, fs){
     shapeText:()=>tr2(`cheminée ${lean<3 ? 'verticale' : `inclinée de ${lean}° vers ${az}°`}, rayon ${rTop.toFixed(0)} m en haut et ${rLow.toFixed(0)} m en bas`,`pipe ${lean<3 ? 'vertical' : `leaning ${lean}° towards ${az}°`}, radius ${rTop.toFixed(0)} m at top and ${rLow.toFixed(0)} m at bottom`)};
 }
 
+/* ----- forme dessinée : contours sur des coupes parallèles, reliés entre eux -----
+   ob.draw = {az, gap, x0, y0, polys:[{o, g, pts:[[s,v],…]}]} : s le long de la coupe, o en travers, v
+   l'altitude, g le numéro du morceau (un corps coupé par une faille en a deux). Entre deux coupes, la distance au contour passe de l'une à l'autre pendant que son
+   centre se déplace ; aux deux bouts, la forme se referme en une demi-distance entre coupes. */
+const drawAxes = d => { const a = d.az*Math.PI/180; return {s:[Math.sin(a),Math.cos(a)], o:[Math.cos(a),-Math.sin(a)]}; };
+// Écart entre coupes : celui des lignes de forages si elles sont régulières, sinon un septième de l'étendue.
+function drawGapFor(D){
+  const {o} = drawAxes(D), L = Object.values(wells).map(w=>(w.x-D.x0)*o[0]+(w.y-D.y0)*o[1]).sort((a,b)=>a-b), span = Math.max(L.length ? L[L.length-1]-L[0] : 0, 50);
+  const gaps = L.slice(1).map((v,i)=>v-L[i]).filter(d=>d>span*0.04).sort((a,b)=>a-b), raw = gaps.length>1 && gaps.length<=20 ? gaps[gaps.length>>1] : span/7, g = Math.pow(10,Math.floor(Math.log10(raw))-1);
+  return Math.max(1, Math.round(raw/g)*g);
+}
+function initDraw(ob){
+  if(ob.draw && Array.isArray(ob.draw.polys)) return;
+  const W = Object.values(wells), n = W.length||1, mx = W.reduce((a,w)=>a+w.x,0)/n, my = W.reduce((a,w)=>a+w.y,0)/n;
+  const w = W.slice().sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my))[0] || center; // une coupe passe par un forage
+  ob.draw = {az:90, gap:50, x0:w.x, y0:w.y, polys:[]};
+  ob.draw.gap = drawGapFor(ob.draw);
+}
+function polySigned(P, x, y){ // distance au bord, positive à l'intérieur
+  let on = false, best = Infinity;
+  for(let i=0,j=P.length-1;i<P.length;j=i++){
+    const ax = P[i][0], ay = P[i][1], dx = P[j][0]-ax, dy = P[j][1]-ay;
+    if((ay>y)!==(P[j][1]>y) && x<dx*(y-ay)/dy+ax) on = !on;
+    const t = Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))), d = (x-ax-t*dx)**2+(y-ay-t*dy)**2;
+    if(d<best) best = d;
+  }
+  return on ? Math.sqrt(best) : -Math.sqrt(best);
+}
+function polyCentre(P){
+  let a = 0, x = 0, y = 0; const ox = P[0][0], oy = P[0][1];
+  P.forEach((p,i)=>{ const q = P[(i+1)%P.length], px = p[0]-ox, py = p[1]-oy, qx = q[0]-ox, qy = q[1]-oy, k = px*qy-qx*py; a += k; x += (px+qx)*k; y += (py+qy)*k; });
+  return Math.abs(a)<1e-9 ? [ox,oy] : [ox+x/3/a, oy+y/3/a];
+}
+function drawnPart(polys, gap){
+  const list = polys.filter(p=>p.pts.length>2).slice().sort((a,b)=>a.o-b.o).map(p=>{
+    const xs = p.pts.map(q=>q[0]), ys = p.pts.map(q=>q[1]), b = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]; let deep = 0;
+    for(let i=1;i<24;i++) for(let j=1;j<24;j++) deep = Math.max(deep, polySigned(p.pts, b[0]+(b[1]-b[0])*i/24, b[2]+(b[3]-b[2])*j/24));
+    // Corps minces : le point le plus profond se cherche aussi en face de chaque côté, puis de proche en proche.
+    let at = null; const dig = (u,v)=>{ const d = polySigned(p.pts,u,v); if(d>deep || !at){ deep = Math.max(deep,d); at = [u,v]; } };
+    p.pts.forEach((q,i)=>{ const r = p.pts[(i+1)%p.pts.length], L = Math.hypot(r[0]-q[0],r[1]-q[1])||1, h = Math.min(b[1]-b[0],b[3]-b[2])/2; for(let k=0;k<40;k++) [-1,1].forEach(e=>dig((q[0]+r[0])/2-e*(r[1]-q[1])/L*h*0.85**k, (q[1]+r[1])/2+e*(r[0]-q[0])/L*h*0.85**k)); });
+    for(let h=deep;h>deep*0.01;h/=2) for(let r=0;r<20;r++){ const was = deep, [u,v] = at; [[h,0],[-h,0],[0,h],[0,-h],[h,h],[-h,-h],[h,-h],[-h,h]].forEach(([x,y])=>dig(u+x,v+y)); if(deep===was) break; }
+    return {o:p.o, pts:p.pts, c:polyCentre(p.pts), b, deep};
+  });
+  if(!list.length) return null;
+  const n = list.length, A = list[0], B = list[n-1], e0 = (n>1 ? list[1].o-A.o : gap)/2, e1 = (n>1 ? B.o-list[n-2].o : gap)/2;
+  const at = (s,o,v) => {
+    if(o<A.o-e0 || o>B.o+e1) return -Infinity;
+    if(o<=A.o) return polySigned(A.pts,s,v)-A.deep*(A.o-o)/e0;
+    if(o>=B.o) return polySigned(B.pts,s,v)-B.deep*(o-B.o)/e1;
+    let i = 0; while(o>list[i+1].o) i++;
+    const p = list[i], q = list[i+1], t = (o-p.o)/(q.o-p.o), ds = (q.c[0]-p.c[0]), dv = (q.c[1]-p.c[1]);
+    return (1-t)*polySigned(p.pts, s-t*ds, v-t*dv)+t*polySigned(q.pts, s+(1-t)*ds, v+(1-t)*dv);
+  };
+  return {list, at, o0:A.o-e0, o1:B.o+e1, s0:Math.min(...list.map(p=>p.b[0])), s1:Math.max(...list.map(p=>p.b[1])), v0:Math.min(...list.map(p=>p.b[2])), v1:Math.max(...list.map(p=>p.b[3]))};
+}
+function drawnField(D){
+  const parts = [...new Set(D.polys.map(p=>p.g||0))].map(g=>drawnPart(D.polys.filter(p=>(p.g||0)===g), D.gap)).filter(Boolean);
+  if(!parts.length) return null;
+  const F = {parts, list:parts.flatMap(p=>p.list), at:(s,o,v)=>{ let d = -Infinity; for(const p of parts) d = Math.max(d, p.at(s,o,v)); return d; }};
+  ['s0','o0','v0'].forEach(k=>F[k] = Math.min(...parts.map(p=>p[k]))); ['s1','o1','v1'].forEach(k=>F[k] = Math.max(...parts.map(p=>p[k])));
+  return F;
+}
+function drawnBody(ob){
+  const D = ob.draw, F = D && drawnField(D);
+  if(!F) return {error:'draw'};
+  const {s, o} = drawAxes(D), xs = [], ys = [];
+  [F.s0,F.s1].forEach(a=>[F.o0,F.o1].forEach(b=>{ xs.push(D.x0+a*s[0]+b*o[0]); ys.push(D.y0+a*s[1]+b*o[1]); }));
+  const lo = [Math.min(...xs),Math.min(...ys),F.v0], hi = [Math.max(...xs),Math.max(...ys),F.v1], edges = F.list.reduce((k,p)=>k+p.pts.length,0)/F.list.length*F.parts.length, thin = Math.min(...F.list.map(p=>p.deep)), box = (hi[0]-lo[0])*(hi[1]-lo[1])*(hi[2]-lo[2]);
+  const cell = Math.cbrt(box/Math.min(Math.max(120000, box/(thin*0.8)**3), 700000, 9e6/edges)) /* maille fine si le corps est mince */, n = [0,1,2].map(k=>Math.max(4,Math.ceil((hi[k]-lo[k])/cell)+2)), [nx,ny,nz] = n;
+  const min = [0,1,2].map(k=>(lo[k]+hi[k])/2-n[k]*cell/2), corners = new Float64Array((nx+1)*(ny+1)*(nz+1));
+  const f = (x,y,v) => { const dx = x-D.x0, dy = y-D.y0, b = dx*o[0]+dy*o[1]; return b<F.o0 || b>F.o1 ? -Infinity : F.at(dx*s[0]+dy*s[1], b, v); };
+  let full = 0; // volume visé : part de chaque maille à l'intérieur du dessin
+  for(let k=1;k<nz;k++) for(let j=1;j<ny;j++) for(let i=1;i<nx;i++){ const d = f(min[0]+i*cell,min[1]+j*cell,min[2]+k*cell); full += Math.max(0,Math.min(1,0.5+d/cell)); corners[i+j*(nx+1)+k*(nx+1)*(ny+1)] = 0.5+Math.max(-0.5,Math.min(0.5,d/(4*cell))); }
+  full *= cell**3;
+  const r = {corners, nx, ny, nz, minX:min[0], minY:min[1], minV:min[2], cellSizeReal:{x:cell,y:cell,v:cell}, faults:[], iso:0.5, range:null, drawn:new Set(F.list.map(p=>p.o)).size, coarse:thin<cell*0.5};
+  const busy = new Uint8Array(nx*ny); corners.forEach((v,q)=>{ if(v>0.3){ const h = q%((nx+1)*(ny+1)), i = h%(nx+1), j = (h-i)/(nx+1); for(let a=Math.max(0,i-1);a<=Math.min(nx-1,i);a++) for(let b=Math.max(0,j-1);b<=Math.min(ny-1,j);b++) busy[a+b*nx] = 1; } });
+  const measure = iso => { let a = 0; r.iso = iso; for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) if(busy[i+j*nx]) oreSpans(r, min[0]+(i+0.5)*cell, min[1]+(j+0.5)*cell).forEach(([b,t])=>a += (t-b)*cell*cell); return a; };
+  // La maille arrondit les corps minces : le seuil est ajusté (moins d'une demi-maille) pour retrouver le volume visé.
+  let vol = measure(0.5), a = 0.375, b = 0.6;
+  for(let k=0;k<9 && Math.abs(vol/full-1)>0.002;k++){ if(vol<full) b = r.iso; else a = r.iso; vol = measure((a+b)/2); }
+  if(!(vol>0)) return {error:'draw'};
+  // Le dessin face aux forages : ce qu'il contient, et la teneur moyenne de ce qu'il contient (stérile compris).
+  const pts = oreTagged(ob), inside = pts.filter(p=>f(p.x,p.y,p.v)>0), rich = pts.filter(p=>p.ind), got = inside.filter(p=>p.ind), g = inside.filter(p=>isFinite(p.phi));
+  return Object.assign(r, {volume:vol, count:Math.max(1,Math.round(vol/cell**3)), wells:new Set(inside.map(p=>p.well)).size, avgGrade:g.length ? g.reduce((a,p)=>a+p.phi,0)/g.length : meanGrade(pts), caught:rich.length ? got.length/rich.length : null, poor:inside.length ? 1-got.length/inside.length : null,
+    shapeText:()=>tr2(`dessinée sur ${r.drawn} coupe(s), détail ${cell.toFixed(1)} m`,`drawn on ${r.drawn} section(s), ${cell.toFixed(1)} m detail`)+drawFit(r)});
+}
+const drawFit = r => (r.coarse ? tr2(' · corps très mince : volume approché',' · very thin body: approximate volume') : '')+(r.caught==null ? '' : tr2(` · contient ${Math.round(r.caught*100)} % des passages riches`,` · holds ${Math.round(r.caught*100)}% of rich intervals`)+(r.poor==null ? '' : tr2(` et ${Math.round(r.poor*100)} % de mesures pauvres`,` and ${Math.round(r.poor*100)}% poor samples`)));
+
+/* ----- atelier de dessin ----- */
+let drawing = null; // {id, o (position de la coupe), g (morceau), draft, drag, view}
+const drawOb = () => drawing && oreBodies.find(o=>o.id===drawing.id);
+const drawPoly = (D, o=drawing.o, g=drawing.g) => D.polys.find(p=>Math.abs(p.o-o)<1e-3 && (p.g||0)===g);
+const drawStep = (D, o, d) => { const n = d>0 ? (Math.floor(o/D.gap+1e-6)+1)*D.gap : (Math.ceil(o/D.gap-1e-6)-1)*D.gap; return D.polys.map(p=>p.o).filter(q=>(q-o)*d>1e-3).concat(n).reduce((a,b)=>Math.abs(b-o)<Math.abs(a-o)?b:a); };
+window.openDraw = function(id){
+  const ob = oreBodies.find(o=>o.id===id); if(!ob) return;
+  if(verticalMode!=='ngf'){ alert(tr2('Passe l\'axe vertical en « Altitude NGF » (Affichage) pour dessiner.','Set the vertical axis to elevation (Display) to draw.')); return; }
+  initDraw(ob);
+  const first = ob.draw.polys[0];
+  drawing = {id, o:first ? first.o : 0, g:first ? first.g||0 : 0, draft:null, drag:-1};
+  if(document.getElementById('sectionOverlay').classList.contains('open')) closeSection();
+  document.getElementById('drawOverlay').classList.add('open'); paintDraw();
+}
+window.closeDraw = function(){ drawing = null; document.getElementById('drawOverlay').classList.remove('open'); }
+window.moveDraw = function(d){ if(!drawing) return; drawing.o = drawStep(drawOb().draw, drawing.o, d); drawing.draft = null; paintDraw(); }
+window.setDrawPart = function(g){ if(!drawing) return; drawing.g = Number(g); drawing.draft = null; paintDraw(); }
+window.setDrawFrame = function(){
+  const ob = drawOb(); if(!ob) return; const D = ob.draw, gap = Number(document.getElementById('drawGap').value);
+  const az = Number(document.getElementById('drawAz').value), turn = !D.polys.length && az!==D.az;
+  drawing.draft = null;
+  if(turn){ D.az = az; D.gap = drawGapFor(D); drawing.o = 0; scheduleAutosave(); return paintDraw(); }
+  if(gap>=1 && gap!==D.gap){ if(!drawPoly(D)) drawing.o = Math.round(drawing.o/gap)*gap; commitDraw(D=>{ D.gap = gap; }); } else paintDraw();
+}
+function commitDraw(f){ changeOre(drawing.id, ob=>f(ob.draw)); paintDraw(); }
+function setDrawPoly(D, pts){ const old = drawPoly(D); D.polys = D.polys.filter(p=>p!==old); if(pts) D.polys.push({o:drawing.o, g:drawing.g, pts}); }
+window.clearDraw = function(){ const ob = drawOb(); if(!ob) return; drawing.draft = null; if(drawPoly(ob.draw)) commitDraw(D=>setDrawPoly(D,null)); else paintDraw(); }
+// Contours de la forme calculée sur une coupe : haut et bas de chaque colonne, suivis de proche en proche.
+function sliceBody(c, D, off, tol){
+  const {s, o} = drawAxes(D), R = Math.max(...Object.values(wells).map(w=>Math.hypot(w.x-D.x0,w.y-D.y0)))+400, N = 1000, done = []; let live = [];
+  for(let i=0;i<=N;i++){
+    const a = -R+2*R*i/N, sp = oreSpans(c, D.x0+a*s[0]+off*o[0], D.y0+a*s[1]+off*o[1]).filter(([b,t])=>t-b>1e-3), next = [];
+    live.forEach(run=>{ const l = run[run.length-1], k = sp.findIndex(([b,t])=>Math.min(t,l[2])-Math.max(b,l[1])>0.25*Math.min(t-b,l[2]-l[1])); if(k<0) done.push(run); else { const [q] = sp.splice(k,1); run.push([a,q[0],q[1]]); next.push(run); } });
+    sp.forEach(q=>next.push([[a,q[0],q[1]]])); live = next;
+  }
+  const thin = L => { if(L.length<3) return L; const [a,b] = [L[0],L[L.length-1]], n = Math.hypot(b[0]-a[0],b[1]-a[1])||1; let k = 0, d = 0; L.forEach((p,i)=>{ const e = Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/n; if(e>d){ d = e; k = i; } }); return d<=tol ? [a,b] : thin(L.slice(0,k+1)).slice(0,-1).concat(thin(L.slice(k))); };
+  const size = r=>r.reduce((a,q)=>a+q[2]-q[1],0), runs = done.concat(live).filter(r=>r.length>2), big = Math.max(0,...runs.map(size));
+  return runs.filter(r=>size(r)>big*0.05).map(r=>thin(r.map(q=>[q[0],q[2]])).concat(thin(r.map(q=>[q[0],q[1]]).reverse()))).filter(P=>P.length>2);
+}
+window.copyShapeToDraw = function(){
+  const ob = drawOb(); if(!ob) return;
+  const auto = Object.assign({}, ob, {shape:'amas'}), type = scoreOreShapes(auto), shape = type ? Object.keys(type).reduce((a,b)=>type[b]>type[a]+0.01?b:a) : 'amas', c = computeOreBodyField(Object.assign(auto,{shape}));
+  delete oreNotes[ob.id];
+  if(!c){ alert(tr2('Aucune forme à reprendre : vérifie la roche ou le seuil qui définit le minerai.','No shape to start from: check the rock or cutoff that defines ore.')); return; }
+  if(ob.draw.polys.length && !confirm(tr2('Remplacer tous les contours dessinés ?','Replace every drawn outline?'))) return;
+  drawing.draft = null;
+  commitDraw(D=>{ const found = [], tol = Math.min(D.gap*0.02, c.thickness ? c.thickness*0.06 : Infinity); for(let k=-40;k<=40;k++) sliceBody(c, D, k*D.gap, tol).forEach(pts=>found.push({o:k*D.gap, pts, c:polyCentre(pts)}));
+    // Un contour prolonge le morceau de la coupe d'avant dont le centre est le plus proche.
+    let prev = [], count = 0; [...new Set(found.map(p=>p.o))].forEach(o=>{ const now = found.filter(p=>p.o===o), pairs = now.flatMap(p=>prev.map(q=>({p,q,d:Math.hypot(p.c[0]-q.c[0],p.c[1]-q.c[1])}))).sort((a,b)=>a.d-b.d), used = new Set();
+      pairs.forEach(({p,q})=>{ if(p.g===undefined && !used.has(q)){ p.g = q.g; used.add(q); } }); now.forEach(p=>{ if(p.g===undefined) p.g = count++; }); prev = now; });
+    D.polys = found.map(({o,g,pts})=>({o,g,pts})); });
+  const L = drawOb().draw.polys; if(L.length && !drawPoly(drawOb().draw)){ const p = L[L.length>>1]; drawing.o = p.o; drawing.g = p.g; } paintDraw();
+}
+function paintDraw(){
+  const ob = drawOb(), cv = document.getElementById('drawCanvas'); if(!ob) return closeDraw();
+  const D = ob.draw, {s, o} = drawAxes(D), off = drawing.o, wide = cv.clientWidth||900, tall = cv.clientHeight||500, x = cv.getContext('2d');
+  cv.width = wide*2; cv.height = tall*2; x.setTransform(2,0,0,2,0,0);
+  document.getElementById('drawAz').value = String(D.az); document.getElementById('drawAz').disabled = D.polys.length>0; document.getElementById('drawGap').value = D.gap;
+  const parts = Math.max(drawing.g, ...D.polys.map(p=>p.g||0))+1; document.getElementById('drawPart').innerHTML = Array.from({length:parts+(drawPoly(D) || drawing.g<parts-1 ? 1 : 0)},(_,g)=>`<option value="${g}" ${g===drawing.g?'selected':''}>${g<parts ? g+1 : tr2('nouveau','new')}</option>`).join('');
+  document.getElementById('drawWhere').textContent = `${off>0?'+':''}${Math.round(off)} m`;
+  const pts = oreTagged(Object.assign({}, ob)).map(p=>({s:(p.x-D.x0)*s[0]+(p.y-D.y0)*s[1], o:(p.x-D.x0)*o[0]+(p.y-D.y0)*o[1], v:p.v, ind:p.ind, well:p.well}));
+  const all = pts.concat(D.polys.flatMap(p=>p.pts.map(q=>({s:q[0],v:q[1]})))); if(!all.length) all.push({s:-200,v:-200},{s:200,v:0});
+  const lim = k => all.reduce(([a,b],p)=>[Math.min(a,p[k]),Math.max(b,p[k])],[Infinity,-Infinity]), [s0,s1] = lim('s'), [v0,v1] = lim('v');
+  const z = Math.min((wide-90)/((s1-s0)*1.08||1),(tall-50)/((v1-v0)*1.08||1)), cx = 55+(wide-65)/2, cy = tall/2-6, px = a=>cx+(a-(s0+s1)/2)*z, py = v=>cy-(v-(v0+v1)/2)*z;
+  drawing.view = {px, py, s:u=>(u-cx)/z+(s0+s1)/2, v:w=>(v0+v1)/2-(w-cy)/z};
+  x.fillStyle = '#0a0e11'; x.fillRect(0,0,wide,tall);
+  layers.filter(l=>layerActive[l.id] && layerGridData[l.id]).forEach(l=>{ // roches en fond
+    const g = layerGridData[l.id], N = 200, row = []; for(let i=0;i<=N;i++){ const a = s0+(s1-s0)*i/N, X = D.x0+a*s[0]+off*o[0], Y = D.y0+a*s[1]+off*o[1], t = gridValueAt(g,g.topYArr,X,Y), b = gridValueAt(g,g.btmYArr,X,Y); if(isFinite(t)&&isFinite(b)) row.push([a,t,b]); }
+    if(row.length<2) return; x.beginPath(); row.forEach((r,i)=>x[i?'lineTo':'moveTo'](px(r[0]),py(r[1]))); row.slice().reverse().forEach(r=>x.lineTo(px(r[0]),py(r[2]))); x.closePath(); x.globalAlpha = 0.28; x.fillStyle = l.color; x.fill(); x.globalAlpha = 1;
+  });
+  x.font = '11px sans-serif'; x.fillStyle = '#a8a294'; x.textBaseline = 'middle';
+  const raw = 60/z, g = Math.pow(10,Math.floor(Math.log10(raw))), st = [1,2,5,10].map(k=>k*g).find(k=>k>=raw);
+  x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1; x.textAlign = 'right';
+  for(let v=Math.ceil(v0/st)*st;v<=v1;v+=st){ x.beginPath(); x.moveTo(50,py(v)); x.lineTo(wide,py(v)); x.stroke(); x.fillText(String(Math.round(v)),44,py(v)); }
+  x.textAlign = 'center'; for(let a=Math.ceil(s0/st)*st;a<=s1;a+=st) x.fillText(`${Math.round(a)} m`,px(a),tall-10);
+  let last = null; pts.forEach(p=>{ // forages proches de la coupe : minerai en orange
+    if(last && last.well===p.well && Math.abs(p.o-off)<=D.gap/2){ x.beginPath(); x.moveTo(px(last.s),py(last.v)); x.lineTo(px(p.s),py(p.v)); x.strokeStyle = p.ind ? '#ffb347' : 'rgba(200,205,215,.45)'; x.lineWidth = p.ind ? 6 : 2; x.stroke(); } last = p;
+  });
+  const path = P => { x.beginPath(); P.forEach((q,i)=>x[i?'lineTo':'moveTo'](px(q[0]),py(q[1]))); };
+  D.polys.forEach(q=>{ if((q.g||0)!==drawing.g && Math.abs(q.o-off)<1e-3){ path(q.pts); x.closePath(); x.fillStyle = 'rgba(255,94,168,.14)'; x.fill(); x.strokeStyle = 'rgba(255,94,168,.6)'; x.lineWidth = 1; x.stroke(); } }); // autres morceaux
+  [-1,1].forEach(d=>{ const q = drawPoly(D,drawStep(D,off,d)); if(q){ path(q.pts); x.closePath(); x.setLineDash([5,5]); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.2; x.stroke(); x.setLineDash([]); } });
+  const own = drawPoly(D), P = drawing.draft || (own && own.pts);
+  if(!own && !drawing.draft && D.polys.length>1){ // ce que donne la liaison entre coupes, ici
+    const F = drawnField(D); if(off>F.o0 && off<F.o1){ x.fillStyle = 'rgba(255,94,168,.22)'; for(let u=52;u<wide;u+=5) for(let w=0;w<tall;w+=5) if(F.at(drawing.view.s(u+2.5),off,drawing.view.v(w+2.5))>0) x.fillRect(u,w,5,5); }
+  }
+  if(P && P.length){
+    path(P); if(!drawing.draft){ x.closePath(); x.fillStyle = 'rgba(255,94,168,.22)'; x.fill(); }
+    x.strokeStyle = '#ff5ea8'; x.lineWidth = 2; x.stroke();
+    P.forEach((q,i)=>{ x.beginPath(); x.arc(px(q[0]),py(q[1]),drawing.draft && !i ? 7 : 4.5,0,7); x.fillStyle = '#ff5ea8'; x.fill(); x.strokeStyle = '#0a0e11'; x.lineWidth = 1.2; x.stroke(); });
+  }
+  const cache = oreBodyVoxelCache[ob.id];
+  document.getElementById('drawStatus').textContent = (drawing.draft ? tr2(`${drawing.draft.length} point(s). Clique sur le premier point pour fermer le contour.`,`${drawing.draft.length} point(s). Click the first point to close the outline.`)
+    : own ? tr2('Glisse un point pour le déplacer, un côté pour y ajouter un point, double-clic sur un point pour l\'ôter.','Drag a point to move it, an edge to add a point, double-click a point to remove it.')
+    : tr2('Clique autour du minerai (en orange) pour dessiner le contour de cette coupe.','Click around the ore (orange) to draw this section\'s outline.'))+(cache && cache.drawn ? ' — '+formatVolume(cache.volume)+drawFit(cache) : '');
+}
+(function(){
+  const cv = document.getElementById('drawCanvas'), at = e=>{ const b = cv.getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
+  let start = null, moved = false;
+  const near = (P,u,w,r) => P.findIndex(q=>Math.hypot(drawing.view.px(q[0])-u,drawing.view.py(q[1])-w)<r);
+  cv.addEventListener('pointerdown', e=>{
+    const ob = drawOb(); if(!ob || e.button) return;
+    const [u,w] = at(e), D = ob.draw, own = drawPoly(D), here = [drawing.view.s(u),drawing.view.v(w)];
+    if(!own){
+      const P = drawing.draft = drawing.draft||[];
+      if(P.length>2 && near(P,u,w,11)===0){ drawing.draft = null; commitDraw(D=>setDrawPoly(D,P)); return; }
+      P.push(here); return paintDraw();
+    }
+    start = JSON.stringify(own.pts); moved = false; drawing.drag = near(own.pts,u,w,11);
+    if(drawing.drag<0){ let best = 9, at = -1; own.pts.forEach((p,i)=>{ const q = own.pts[(i+1)%own.pts.length], ax = drawing.view.px(p[0]), ay = drawing.view.py(p[1]), dx = drawing.view.px(q[0])-ax, dy = drawing.view.py(q[1])-ay, t = Math.max(0,Math.min(1,((u-ax)*dx+(w-ay)*dy)/(dx*dx+dy*dy||1))), d = Math.hypot(u-ax-t*dx,w-ay-t*dy); if(d<best){ best = d; at = i; } }); if(at>=0){ own.pts.splice(at+1,0,here); drawing.drag = at+1; moved = true; } }
+    if(drawing.drag>=0) cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e=>{ const ob = drawOb(); if(!ob || drawing.drag<0) return; const [u,w] = at(e); moved = true; drawPoly(ob.draw).pts[drawing.drag] = [drawing.view.s(u),drawing.view.v(w)]; paintDraw(); });
+  const drop = ()=>{ const ob = drawOb(); if(!ob || drawing.drag<0) return; drawing.drag = -1; if(!moved) return; const own = drawPoly(ob.draw), now = own.pts; own.pts = JSON.parse(start); commitDraw(D=>{ drawPoly(D).pts = now; }); };
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+  cv.addEventListener('dblclick', e=>{ const ob = drawOb(), own = ob && drawPoly(ob.draw); if(!own || own.pts.length<4) return; const [u,w] = at(e), i = near(own.pts,u,w,11); if(i>=0) commitDraw(D=>{ drawPoly(D).pts.splice(i,1); }); });
+  window.addEventListener('resize', ()=>{ if(drawing) paintDraw(); });
+  document.addEventListener('keydown', e=>{ if(drawing && e.key==='Escape'){ if(drawing.draft){ drawing.draft = null; paintDraw(); } else closeDraw(); } });
+})();
+
 /* ----- lecture commune ----- */
 // Intervalles d'altitude minéralisés sous (x,y), [[bas, haut], …].
 function oreSpans(c, x, y){
@@ -10434,7 +10920,7 @@ function bestOreShape(ob){
 }
 const oreFitText = id => tr2('Minerai retrouvé dans des forages cachés : ','Ore recovered in hidden holes: ')+Object.entries(oreFits[id]).map(([k,v])=>`${tr2(...ORE_SHAPES[k]).split(' (')[0]} <b>${Math.round(v*100)} %</b>`).join(' · ');
 function changeOre(id, f){ const ob = oreBodies.find(o=>o.id===id); if(!ob) return; pushUndoSnapshot(); f(ob); rebuildOreBody(ob); renderOreBodyList(); renderOreBodyStatsPanel(); scheduleAutosave(); }
-window.setOreShape = (id,s) => changeOre(id, ob=>{ ob.shape = s; });
+window.setOreShape = (id,s) => { changeOre(id, ob=>{ if(s==='libre') initDraw(ob); ob.shape = s; }); if(s==='libre') openDraw(id); };
 window.setOreFaulted = (id,on) => changeOre(id, ob=>{ ob.faulted = on; });
 window.proposeOreShape = id => changeOre(id, ob=>{ ob.shape = bestOreShape(ob); if(!oreFits[id]) alert(tr2('Il faut au moins 4 forages minéralisés pour comparer les formes.','At least 4 mineralised holes are needed to compare shapes.')); });
 
@@ -10483,8 +10969,8 @@ function computeOreBodyVoxels(ob){
 function computeOreBodyField(ob){
   const tagged = oreTagged(ob), fs = oreFaults(ob);
   delete oreNotes[ob.id];
-  if(ob.shape==='filon' || ob.shape==='cheminee'){
-    const r = ob.shape==='filon' ? veinBody(ob, tagged, fs) : pipeBody(ob, tagged, fs);
+  if(ob.shape==='filon' || ob.shape==='cheminee' || ob.shape==='libre'){
+    const r = ob.shape==='libre' ? drawnBody(ob) : ob.shape==='filon' ? veinBody(ob, tagged, fs) : pipeBody(ob, tagged, fs);
     if(r.error){ oreNotes[ob.id] = r.error; return null; }
     return r;
   }
@@ -10616,7 +11102,7 @@ function capOreBody(ob, on, group, R){
   cap.renderOrder = 2;
   group.add(cap);
 }
-const oreSmooth = ob => ob.renderMode==='isosurface' || ob.shape==='filon' || ob.shape==='cheminee';
+const oreSmooth = ob => ob.renderMode==='isosurface' || ob.shape==='filon' || ob.shape==='cheminee' || ob.shape==='libre';
 const oreFaultSig = ob => ob.faulted ? JSON.stringify(activeFaults()) : '';
 let oreFaultSigs = {};
 // Une faille ajoutée, déplacée ou masquée change les corps qu'elle décale.
@@ -10661,7 +11147,7 @@ window.addOreBody = function(){
   const renderMode = document.getElementById('newObRenderMode').value;
   const isoLevelRaw = parseFloat(document.getElementById('newObIsoLevel').value);
   const isoLevel = isFinite(isoLevelRaw) ? Math.min(0.95, Math.max(0.05, isoLevelRaw)) : 0.5;
-  if(indicatorMode==='litho' && indicatorLithos.length===0){ alert('Indique au moins une lithologie minéralisée, ou passe en mode "Par seuil de teneur".'); return; }
+  if(indicatorMode==='litho' && indicatorLithos.length===0 && document.getElementById('newObShape').value!=='libre'){ alert('Indique au moins une lithologie minéralisée, ou passe en mode "Par seuil de teneur".'); return; }
   pushUndoSnapshot();
   const num = (k,def) => { const v = parseFloat(document.getElementById(k).value); return isFinite(v) ? v : def; };
   const id = 'B'+(oreBodyIdSeq++);
@@ -10669,12 +11155,14 @@ window.addOreBody = function(){
     flat: Math.max(1, num('newObFlat',1)), azimuth: num('newObAzimuth',0), dip: num('newObDip',0),
     long: Math.max(1, num('newObLong',1)), longAz: num('newObLongAz',0), plunge: num('newObPlunge',0), faulted: activeFaults().length>0};
   const shape = document.getElementById('newObShape').value;
+  if(shape==='libre') initDraw(ob);
   ob.shape = shape==='auto' ? bestOreShape(ob) : shape;
   oreBodies.push(ob);
   rebuildOreBody(ob);
   renderOreBodyList();
   renderOreBodyStatsPanel();
   scheduleAutosave();
+  if(shape==='libre') openDraw(id);
 }
 window.toggleOreBody = function(id){
   const ob = oreBodies.find(o=>o.id===id);
@@ -10715,7 +11203,7 @@ function renderOreBodyList(){
     : oreBodies.map(ob=>{
       const cache = oreBodyVoxelCache[ob.id];
       const desc = !cache ? 'aucun bloc (indicateur introuvable dans les données)'
-        : cache.shapeText ? tr2(`${cache.wells} forages traversent`,`${cache.wells} holes cross it`) : (ob.renderMode==='isosurface' ? `surface lisse (~${cache.count} cellule(s) sous la coque)` : `${cache.count} bloc(s)`);
+        : cache.shapeText ? cache.drawn ? tr2(`${cache.drawn} coupe(s) dessinée(s)`,`${cache.drawn} section(s) drawn`) : tr2(`${cache.wells} forages traversent`,`${cache.wells} holes cross it`) : (ob.renderMode==='isosurface' ? `surface lisse (~${cache.count} cellule(s) sous la coque)` : `${cache.count} bloc(s)`);
       return `
       <div class="layer-item">
         <button class="btn-toggle ${ob.active?'active':''}" onclick="toggleOreBody('${ob.id}')" style="flex:1 1 auto;">${escapeHtml(ob.name)} — ${desc}</button>
@@ -10725,6 +11213,7 @@ function renderOreBodyList(){
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px;font-size:12.5px;">
         <select onchange="setOreShape('${ob.id}',this.value)" aria-label="${tr2('Type de gisement','Deposit type')}" style="width:auto;">${Object.entries(ORE_SHAPES).map(([k,t])=>`<option value="${k}" ${(ob.shape||'amas')===k?'selected':''}>${tr2(...t)}</option>`).join('')}</select>
         <button class="btn-ghost layer-mini-btn" onclick="proposeOreShape('${ob.id}')">${tr2('Proposer le type','Suggest type')}</button>
+        ${ob.shape==='libre' ? `<button class="btn-ghost layer-mini-btn" onclick="openDraw('${ob.id}')">${tr2('✏️ Dessiner','✏️ Draw')}</button>` : ''}
         ${activeFaults().length || ob.faulted ? `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" ${ob.faulted?'checked':''} onchange="setOreFaulted('${ob.id}',this.checked)">${tr2('Décalé par les failles','Offset by faults')}</label>` : ''}
         ${oreFits[ob.id] ? `<div class="note" style="margin:0;flex-basis:100%;">${oreFitText(ob.id)}</div>` : ''}
       </div>`;
@@ -10744,7 +11233,7 @@ function oreBodySummaries(){
 }
 function renderOreBodyStatsPanel(){
   syncDrillPlan();
-  if(pit && !pitHold) buildCutFace(); else syncPitPanel();
+  if((pit || ug) && !pitHold) buildCutFace(); else { syncPitPanel(); syncUgPanel(); }
   const el = document.getElementById('oreBodyStatsPanel');
   if(!el) return;
   const card = html => `<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;background:var(--ink);font-size:12px;">${html}</div>`;
@@ -10761,7 +11250,7 @@ function renderOreBodyStatsPanel(){
       <div style="margin-top:6px;"><b>Tonnage</b> : ${t(s.tonnage_t)}${s.metal_t!=null?` · <b>${el1} contenu</b> ≈ ${t(s.metal_t)}`:''}</div>
       ${s.value!=null?`<div style="margin-top:4px;">💰 <b>Valeur en place</b> ≈ ${formatMoney(s.value)}</div>`:''}
       ${s.range?`<div style="margin-top:6px;"><b>P90 – P50 – P10</b><br>Tonnage : ${three(s.tonnage_t,s.range.vol,t)}${s.metal_t!=null?`<br>${el1} : ${three(s.metal_t,s.range.metal,t)}`:''}${s.value!=null?`<br>Valeur : ${three(s.value,s.range.metal,formatMoney)}`:''}</div>`
-        :'<div style="margin-top:6px;color:var(--paper-dim);">Pas de fourchette P90–P50–P10 : il faut au moins 3 puits minéralisés.</div>'}
+        :`<div style="margin-top:6px;color:var(--paper-dim);">${s.cache.drawn ? tr2('Pas de fourchette : la forme est dessinée à la main.','No range: the shape is drawn by hand.') : 'Pas de fourchette P90–P50–P10 : il faut au moins 3 puits minéralisés.'}</div>`}
       ${coarse?'<div class="note fail" style="margin-top:8px;">Blocs plus larges que la portée de recherche : volume peu fiable. Augmente la portée ou la résolution.</div>':''}`);
   }).join('');
 }
@@ -11538,6 +12027,7 @@ function refreshActiveReservoirs(){
   updateContourMap();
   syncDrillPlan();
   syncPitPanel();
+  syncUgPanel();
   scheduleAutosave();
 }
 
@@ -11724,6 +12214,7 @@ function drawSection(canvas, W, H, names, shown){
   });
   drawOreProfile(ctx, ds, at, px, py);
   drawPitProfile(ctx, ds, at, px, py, hi);
+  drawUgProfile(ctx, ds, at, px, py);
   names.forEach((n,i)=>{
     const w = wells[n], tr = w.trajectory && w.trajectory.length>1 ? w.trajectory : null;
     const u = at(i===0 ? 0 : dist[i]);
