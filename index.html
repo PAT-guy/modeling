@@ -285,6 +285,9 @@ try{
   .scene-tile b{font-size:12.5px;padding:5px 9px 0;}
   .f .scene-tile span,.scene-tile span{font-size:11px;line-height:1.35;padding:0 9px;color:var(--paper-dim);text-transform:none;letter-spacing:0;}
   .empty-msg .scene-grid{width:min(560px,100%);}
+  .empty-msg .scene-grid{grid-template-columns:repeat(3,1fr);}
+  .f .scene-tile:last-child:nth-child(odd){grid-column:1/-1;}
+  .f .scene-tile:last-child:nth-child(odd) svg{height:64px;}
   .empty-title{font-size:18px;color:var(--paper);margin-bottom:6px;}
   .empty-msg{z-index:5;}
   #sceneCard{position:absolute;top:14px;left:16px;width:min(330px,calc(100% - 250px));background:rgba(18,18,22,0.92);border:1px solid var(--line);
@@ -476,6 +479,7 @@ try{
   <button class="ribbon-group-btn" data-group="import">📥<span data-i18n="ribbon.import.name">Import</span></button>
   <button class="ribbon-group-btn" data-group="structure">🧱<span data-i18n="ribbon.structure.name">Structure</span></button>
   <button class="ribbon-group-btn" data-group="analyse">🔬<span data-i18n="ribbon.analysis.name">Analyse</span></button>
+  <button class="ribbon-group-btn" data-group="mine">🚜<span data-i18n="ribbon.mine.name">Exploiter</span></button>
   <button class="ribbon-group-btn" data-group="export">🖨️<span data-i18n="ribbon.export.name">Export</span></button>
   <button class="ribbon-group-btn" data-group="aide">❓<span data-i18n="ribbon.help.short">Aide</span></button>
 </nav>
@@ -506,6 +510,9 @@ try{
     <button class="ribbon-tab" data-target="panelVectors">🧭 <span data-i18n="tab.vectors">Vecteurs directionnels</span></button>
     <button class="ribbon-tab" data-target="panelCorrelation">📊 <span data-i18n="tab.correlation">Corrélation puits</span></button>
   </div>
+  <div class="ribbon-dropdown" data-group="mine">
+    <button class="ribbon-tab" data-target="panelPit">🚜 <span data-i18n="tab.pit">Carrière</span></button>
+  </div>
   <div class="ribbon-dropdown" data-group="export">
     <button class="ribbon-tab" data-target="panelLayout">🖼️ <span data-i18n="tab.layout">Mise en page</span></button>
   </div>
@@ -524,6 +531,7 @@ try{
         <button class="scene-tile" onclick="loadDemoScene('gisement')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8aa5a0"/><path d="M0 8L120 52V60H0Z" fill="#76647c"/><ellipse cx="60" cy="30" rx="38" ry="8" transform="rotate(20 60 30)" fill="#f0873a"/><path d="M50 0L36 40M72 0L58 46M94 0L80 52" stroke="#f4f1ea" stroke-width="1.6"/></svg><b data-i18n="scene.gisement">Gisement de cuivre</b><span data-i18n="scene.gisement.sub">Un amas de minerai et ses sondages</span></button>
         <button class="scene-tile" onclick="loadDemoScene('fosse')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#d8cf9e"/><path d="M0 14H38V34H82V14H120V60H0Z" fill="#86b3cc"/><path d="M0 28H38V46H82V28H120V60H0Z" fill="#d9824a"/><path d="M0 42H38V56H82V42H120V60H0Z" fill="#a8596a"/><path d="M38 0V60M82 0V60" stroke="#c0283c" stroke-width="2"/></svg><b data-i18n="scene.fosse">Fossé d'effondrement</b><span data-i18n="scene.fosse.sub">Deux failles, un bloc descendu</span></button>
         <button class="scene-tile" onclick="loadDemoScene('nappe')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8c6f5c"/><path d="M0 16Q50 36 104 26Q50 56 0 34Z" fill="#4aa3df"/><path d="M0 46Q50 64 120 40V60H0Z" fill="#dfe3d6"/><path d="M20 31L48 38M42 33L48 38L41 40" stroke="#fff" stroke-width="2" fill="none"/></svg><b data-i18n="scene.nappe">Nappe captive</b><span data-i18n="scene.nappe.sub">De l'eau entre deux argiles</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('carriere')"><svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="60" fill="#e3d9b4"/><path d="M0 0H120V12L0 8Z" fill="#a08a5a"/><path d="M0 48H120V60H0Z" fill="#7b7f8a"/><path d="M18 0V16H28V32H38V46H84V32H94V16H104V0Z" fill="#10141a"/></svg><b data-i18n="scene.carriere">Carrière de calcaire</b><span data-i18n="scene.carriere.sub">Une fosse, ses gradins, son stérile</span></button>
       </div>
     </div>
     <div class="controls-grid">
@@ -1165,6 +1173,35 @@ try{
     <div class="note" data-i18n-html="drill.note">La carte vient d'un <b>krigeage</b> réglé automatiquement sur tes données : « ± » est l'écart-type, la réalité tombe en général dans cette fourchette au moins deux fois sur trois. Chaque emplacement est celui qui réduit le plus l'incertitude de toute la carte, une fois les précédents forés. Pour un gisement, le calcul vise surtout la <b>limite du minerai</b>. Il ignore le coût, l'accès au terrain et la réglementation : c'est une aide au choix, pas une décision.</div>
   </details>
 
+  <details class="panel" id="panelPit">
+    <summary data-i18n="panel.pit">Carrière à ciel ouvert</summary>
+    <div class="row">
+      <button class="btn" onclick="proposePit()" data-i18n="pit.propose">Proposer une fosse</button>
+      <button class="btn-ghost" id="pitDrawBtn" onclick="togglePitDraw()" data-i18n="pit.draw">Dessiner le fond</button>
+      <button class="btn-ghost" onclick="deletePit()" data-i18n="pit.delete">Supprimer</button>
+    </div>
+    <canvas id="pitCanvas" width="1280" height="1360" style="width:100%;max-width:640px;background:#0a0e11;border:1px solid var(--line);border-radius:3px;margin-top:8px;touch-action:none;"></canvas>
+    <div class="note" id="pitStatus" role="status"></div>
+    <div id="pitResult"></div>
+    <div class="f" id="pitPhaseRow" style="margin:12px 0;"><span id="pitPhaseLabel"></span><input type="range" id="pitPhase" min="0" max="100" value="100" oninput="onPitPhase()"></div>
+    <div class="f" style="margin-top:12px;"><span data-i18n="pit.useful">Matériaux vendus (le reste est du stérile)</span><div id="pitMats"></div></div>
+    <div class="controls-grid">
+      <div class="f"><span data-i18n="pit.floor">Altitude du fond (m)</span><input type="number" id="pitFloor" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.bench">Hauteur des gradins (m)</span><input type="number" id="pitBench" min="1" max="60" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.berm">Largeur des banquettes (m)</span><input type="number" id="pitBerm" min="0" max="60" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.face">Pente des fronts (°)</span><input type="number" id="pitFace" min="20" max="89" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.rate">Production (tonnes par an)</span><input type="number" id="pitRate" min="1" step="10000" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.recovery">Part réellement vendue (%)</span><input type="number" id="pitRecovery" min="1" max="100" step="1" onchange="onPitParam()"></div>
+      <div class="f"><span data-i18n="pit.dir">Sens d'avancement</span><select id="pitDir" onchange="onPitParam()">
+        <option value="90" data-i18n="pit.dirE">Ouest → Est</option><option value="270" data-i18n="pit.dirW">Est → Ouest</option>
+        <option value="0" data-i18n="pit.dirN">Sud → Nord</option><option value="180" data-i18n="pit.dirS">Nord → Sud</option></select></div>
+      <div class="f"><span data-i18n="pit.ground">Surface du sol</span><select id="pitGround" onchange="onPitParam()"></select></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px;"><input type="checkbox" id="pitIn3D" checked onchange="buildCutFace()"><span data-i18n="pit.in3d">Creuser la fosse dans la vue 3D</span></label>
+    <div class="row"><button class="btn-ghost" onclick="exportPit()" data-i18n="pit.csv">⬇ Tonnages par gradin (CSV)</button></div>
+    <div class="note" data-i18n-html="pit.note">Tu fixes le <b>fond</b>, l'outil remonte les gradins jusqu'au sol. Sur la carte, glisse un coin pour déplacer le contour ; les couleurs montrent l'épaisseur à enlever avant d'atteindre le matériau. « Bien connu » veut dire que l'épaisseur y est estimée à 25 % près d'après les forages. Pour importer un relief, crée une couche « Terrain » et colle son toit dans « Points de contrôle ». Étude préliminaire : ni piste d'accès, ni eau, ni stabilité des talus ne sont calculées, donc le stérile est un peu sous-estimé.</div>
+  </details>
+
   <details class="panel" id="panelMeasure">
     <summary data-i18n="panel.measure">Outils de mesure</summary>
     <div class="row" style="margin-top:0;">
@@ -1671,6 +1708,7 @@ try{
         <button class="scene-tile" onclick="loadDemoScene('gisement')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8aa5a0"/><path d="M0 8L120 52V60H0Z" fill="#76647c"/><ellipse cx="60" cy="30" rx="38" ry="8" transform="rotate(20 60 30)" fill="#f0873a"/><path d="M50 0L36 40M72 0L58 46M94 0L80 52" stroke="#f4f1ea" stroke-width="1.6"/></svg><b data-i18n="scene.gisement">Gisement de cuivre</b><span data-i18n="scene.gisement.sub">Un amas de minerai et ses sondages</span></button>
         <button class="scene-tile" onclick="loadDemoScene('fosse')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#d8cf9e"/><path d="M0 14H38V34H82V14H120V60H0Z" fill="#86b3cc"/><path d="M0 28H38V46H82V28H120V60H0Z" fill="#d9824a"/><path d="M0 42H38V56H82V42H120V60H0Z" fill="#a8596a"/><path d="M38 0V60M82 0V60" stroke="#c0283c" stroke-width="2"/></svg><b data-i18n="scene.fosse">Fossé d'effondrement</b><span data-i18n="scene.fosse.sub">Deux failles, un bloc descendu</span></button>
         <button class="scene-tile" onclick="loadDemoScene('nappe')"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#8c6f5c"/><path d="M0 16Q50 36 104 26Q50 56 0 34Z" fill="#4aa3df"/><path d="M0 46Q50 64 120 40V60H0Z" fill="#dfe3d6"/><path d="M20 31L48 38M42 33L48 38L41 40" stroke="#fff" stroke-width="2" fill="none"/></svg><b data-i18n="scene.nappe">Nappe captive</b><span data-i18n="scene.nappe.sub">De l'eau entre deux argiles</span></button>
+        <button class="scene-tile" onclick="loadDemoScene('carriere')"><svg viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="60" fill="#e3d9b4"/><path d="M0 0H120V12L0 8Z" fill="#a08a5a"/><path d="M0 48H120V60H0Z" fill="#7b7f8a"/><path d="M18 0V16H28V32H38V46H84V32H94V16H104V0Z" fill="#10141a"/></svg><b data-i18n="scene.carriere">Carrière de calcaire</b><span data-i18n="scene.carriere.sub">Une fosse, ses gradins, son stérile</span></button>
       </div>
       <span data-i18n="empty.import">ou importe tes propres données dans « Données ».</span>
     </div>
@@ -2838,6 +2876,30 @@ const I18N = { fr:{}, en:{
   'drill.csv': '⬇ Locations (CSV)',
   'drill.png': '⬇ Map (PNG)',
   'drill.note': 'The map comes from <b>kriging</b> tuned automatically on your data: "±" is the standard deviation, and reality usually falls inside that range at least two times in three. Each location is the one that most reduces uncertainty over the whole map, once the previous ones are drilled. For an ore body, the calculation mainly targets the <b>edge of the ore</b>. It ignores cost, site access and regulations: it helps you choose, it does not decide.',
+  'ribbon.mine.name': 'Mining',
+  'tab.pit': 'Quarry',
+  'panel.pit': 'Open-pit quarry',
+  'pit.propose': 'Suggest a pit',
+  'pit.draw': 'Draw the floor',
+  'pit.delete': 'Delete',
+  'pit.useful': 'Materials sold (the rest is waste)',
+  'pit.floor': 'Floor elevation (m)',
+  'pit.bench': 'Bench height (m)',
+  'pit.berm': 'Berm width (m)',
+  'pit.face': 'Face angle (°)',
+  'pit.rate': 'Output (tonnes per year)',
+  'pit.recovery': 'Share actually sold (%)',
+  'pit.dir': 'Direction of advance',
+  'pit.dirE': 'West → East',
+  'pit.dirW': 'East → West',
+  'pit.dirN': 'South → North',
+  'pit.dirS': 'North → South',
+  'pit.ground': 'Ground surface',
+  'pit.in3d': 'Dig the pit in the 3D view',
+  'pit.csv': '⬇ Tonnage per bench (CSV)',
+  'pit.note': 'You set the <b>floor</b>, the tool climbs the benches up to the ground. On the map, drag a corner to move the outline; colours show the thickness to strip before reaching the material. "Well known" means the thickness there is estimated within 25% from the drill holes. To import a relief, create a "Terrain" layer and paste its top in "Control points". Preliminary study: haul road, water and slope stability are not computed, so waste is slightly underestimated.',
+  'scene.carriere': 'Limestone quarry',
+  'scene.carriere.sub': 'A pit, its benches and its waste',
   'tab.section': 'Well-to-well section',
   'panel.section': 'Geological section between wells',
   'section.wells': 'Wells crossed, in order (comma-separated)',
@@ -3143,6 +3205,7 @@ window.setLanguage = function(lang){
   const card = document.getElementById('sceneCard');
   if(card.style.display!=='none') showSceneCard(card.dataset.id);
   syncDrillPlan(true);
+  syncPitPanel(true);
 }
 captureI18nDefaults();
 (function initLanguage(){
@@ -7818,7 +7881,7 @@ function collectAppState(){
     pasteSurvey: val('pasteSurvey'),
     wells, layers, layerIdSeq, layerPicks, layerActive, structuralControlPointsByLayer, layerVolParams,
     faults, faultIdSeq, seismicImages, seismicIdSeq, structuralVectors, structuralVectorIdSeq,
-    oreBodies, oreBodyIdSeq, lithoColors,
+    oreBodies, oreBodyIdSeq, lithoColors, pit,
     center, centerIsSet, valueRanges, outlierWellNames,
     settings: {
       colorMode: val('colorMode'), verticalMode: val('verticalMode'), colorScheme: val('colorScheme'),
@@ -7872,6 +7935,7 @@ function applyAppState(state, opts){
     wells = state.wells || {};
     showSceneCard(null);
     lithoColors = state.lithoColors || {};
+    pit = readPit(state.pit);
     layerStats = {}; layerGridData = {};
     if(state.layers){
       layers = state.layers;
@@ -7998,8 +8062,10 @@ function applyAppState(state, opts){
     document.getElementById('emptyMsg').style.display = 'none';
     updateDepthSliderBounds();
     rebuildScene();
+    pitHold = true; // un seul calcul de fosse, une fois couches et minerai prêts
     refreshActiveReservoirs();
     rebuildAllOreBodies();
+    pitHold = false;
     const refBox = computeReferenceBox();
     if(refBox) frameCameraToBox(refBox);
     onClipChange();
@@ -8239,6 +8305,21 @@ const DEMO_SCENES = {
     wells: [[-1550,0],[-1000,0],[-300,0],[450,0],[1100,0],[1700,0],[-1400,800],[-500,850],[400,800],[1300,850],[-1100,-800],[200,-850],[1200,-800]].map(([x,y],i)=>({name:'F'+(i+1), x, y, depth:190})), step: 4,
     flows: [[-1500,60],[-750,45],[0,45]],
   },
+  carriere: {
+    title: ['Carrière de calcaire', 'Limestone quarry'],
+    text: ['Un banc de <b>calcaire</b> sous quelques mètres de limons et de marnes. La fosse descend par gradins jusqu\'à sa base. Vers l\'est, les marnes s\'épaississent : il faut enlever plus de <b>stérile</b> pour la même quantité de pierre. Règle la fosse dans « Exploiter ». Relief exagéré 2 fois.',
+           'A <b>limestone</b> bed under a few metres of silt and marl. The pit steps down to its base. Eastward the marl thickens, so more <b>waste</b> must be moved for the same amount of stone. Adjust the pit under "Mining". Vertical scale exaggerated twice.'],
+    W: 450, H: 340, exag: 2, view: [-0.42, 0.62, -1],
+    layers: [['Limons', 'seal', '#a08a5a', 0.3], ['Marnes', 'seal', '#8b9a7c', 0.08], ['Calcaire', 'reservoir', '#e3d9b4', 0.12], ['Argiles', 'seal', '#7b7f8a', 0.05]],
+    vol: {'Limons': {density:1.8}, 'Marnes': {density:2.2}, 'Calcaire': {density:2.5}, 'Argiles': {density:2.1}},
+    pit: {poly:[[-190,-70],[90,-70],[90,130],[-190,130]], floor:113, rate:400000, mats:[2]},
+    z(x, y){
+      const top = 182+7*bell(x+60,260)*bell(y-60,260)+1.5*ripple(x,y,0.009), r = 1.2*ripple(x,y,0.008);
+      const li = top-4-1.2*ripple(x,y,0.011), ma = li-15/(1+Math.exp(-(x-30)/70))-1.5, ca = 111-0.012*x+r;
+      return [top, li, ma, ca, 78];
+    },
+    wells: [-250,-80,90,250].flatMap((y,j)=> [-360,-180,0,180,360].map((x,i)=>({name:`C${j+1}${'ABCDE'[i]}`, x:x+(j%2?18:-18), y, depth:95}))), step: 2,
+  },
 };
 function buildDemoState(id){
   const d = DEMO_SCENES[id], cx = 650000, cy = 6650000;
@@ -8297,6 +8378,7 @@ function buildDemoState(id){
     structuralVectors:(d.flows||[]).map(([x,z],i)=>({id:'V'+(i+1), name:'Écoulement '+(i+1), type:'flow', x:cx+x, y:cy-20, z, azimuth:90, dip:0, length:480, active:true})),
     oreBodies: d.ore ? [{id:'B1', name:d.ore.name, active:true, indicatorMode:'grade', indicatorLithos:[], gradeCutoff:d.ore.cutoff, gridRes:d.ore.gridRes, searchRadius:d.ore.searchRadius, power:3, density:d.ore.density,
       el1Name:d.ore.el, el1Unit:'pct', price:d.ore.price, color:d.ore.color, renderMode:'isosurface', isoLevel:0.5, azimuth:d.ore.azimuth, dip:d.ore.dip, flat:d.ore.flat}] : [],
+    pit: d.pit ? Object.assign({}, PIT_DEFAULTS, d.pit, {poly:d.pit.poly.map(([x,y])=>[cx+x,cy+y]), mats:d.pit.mats.map(i=>ids[i])}) : null,
     center:{x:cx,y:cy}, centerIsSet:true, outlierWellNames:[],
     valueRanges:{phiMin:phis[0], phiMax:phis[1], permLogMin:-1, permLogMax:3},
     settings:Object.assign(base, {colorMode:'phi', verticalMode:'ngf', colorScheme:'default', exagSlider:String(d.exag), pointSize:'3', interpEnabled:false, interpRes:'45', interpMethod:'mincurv',
@@ -8405,6 +8487,451 @@ function receiveForages(){
 }
 window.addEventListener('hashchange', receiveForages); // onglet déjà ouvert
 
+/* ---------- sous-sol en colonnes, commun à toutes les exploitations ----------
+   Une colonne = ce qu'on traverse sous un point du sol, de haut en bas, sans trou ni double
+   compte : [{top, btm, mat}]. Le minerai remplace la couche qu'il traverse ; ce qui n'est décrit
+   par aucune couche porte le matériau 0 (« non modélisé »), toujours stérile. */
+const PIT_DEFAULTS = {poly:[], floor:0, bench:15, berm:6, face:75, rate:200000, recovery:95, dir:90, ground:'auto', mats:[]};
+let pit = null, pitHold = false, pitRun = null, groundModel = null, pitMesh = null, pitDraft = null, pitView = null, pitDrag = -1;
+const tr2 = (fr,en) => drillEN() ? en : fr;
+
+function readPit(p){
+  if(!p || !Array.isArray(p.poly)) return null;
+  const n = (k,lo,hi) => { const v = Number(p[k]); return isFinite(v) && p[k]!=null ? Math.min(hi,Math.max(lo,v)) : PIT_DEFAULTS[k]; };
+  const poly = p.poly.map(q=>[Number(q[0]),Number(q[1])]).filter(q=>isFinite(q[0])&&isFinite(q[1]));
+  return poly.length<3 ? null : {poly, floor:n('floor',-1e5,1e5), bench:n('bench',1,60), berm:n('berm',0,60), face:n('face',20,89), rate:n('rate',1,1e12), recovery:n('recovery',1,100), dir:n('dir',0,359),
+    ground:String(p.ground||'auto'), mats:(Array.isArray(p.mats)?p.mats:[]).map(String)};
+}
+function pointsSurface(pts){ // courbure minimale sur au plus 300 points
+  const seen = new Set(), own = pts.filter(p=>{ const k = Math.round(p.x)+'_'+Math.round(p.y); if(seen.has(k)) return false; seen.add(k); return true; });
+  const n = Math.min(300, own.length), use = Array.from({length:n}, (_,i)=>own[Math.floor(i*own.length/n)]).map(p=>({relX:(p.x-center.x)/500, relZ:(p.y-center.y)/500, val:p.v}));
+  const f = buildInterpolator(use, {method:'mincurv', min:0, max:Infinity, power:2});
+  return (x,y)=>f((x-center.x)/500, (y-center.y)/500);
+}
+function groundSources(){
+  const collars = Object.values(wells).filter(w=>w.zt!=null && isFinite(w.zt)).map(w=>({x:w.x,y:w.y,v:w.zt})), out = [];
+  layers.forEach(l=>{
+    const g = layerGridData[l.id], cp = (structuralControlPointsByLayer[l.id]||{top:[],btm:[]});
+    if(g) out.push({id:l.id, name:l.name, at:(x,y)=>gridValueAt(g,g.topYArr,x,y), high:g.topYArr.reduce((a,b)=>a+(isFinite(b)?b:0),0)/g.topYArr.length});
+    else if(cp.top.length>=4 && !cp.btm.length) out.push({id:l.id, name:l.name, only:true, pts:cp.top, high:cp.top.reduce((a,p)=>a+p.val,0)/cp.top.length});
+  });
+  return {collars, surfaces:out.sort((a,b)=>b.high-a.high)};
+}
+function chooseGround(want){
+  const {collars, surfaces} = groundSources();
+  const open = s => s.at || (s.at = pointsSurface(s.pts.map(p=>({x:p.x,y:p.y,v:p.val}))));
+  const byCollars = () => ({at:pointsSurface(collars), id:'collars'});
+  const picked = surfaces.find(s=>s.id===want);
+  if(picked) return {at:open(picked), id:picked.id};
+  if(want==='collars' && collars.length>=4) return byCollars();
+  // Automatique : la surface la plus haute si elle passe par les têtes de forage, sinon ces têtes.
+  const s = surfaces[0];
+  if(s && collars.length){
+    const gaps = collars.map(p=>Math.abs(open(s)(p.x,p.y)-p.v)).filter(isFinite).sort((a,b)=>a-b), zs = collars.map(p=>p.v);
+    if(gaps.length && gaps[gaps.length>>1] <= Math.max(3, 0.1*(Math.max(...zs)-Math.min(...zs)))) return {at:open(s), id:s.id};
+  }
+  if(collars.length>=4) return byCollars();
+  return s ? {at:open(s), id:s.id} : null;
+}
+function buildGroundModel(want){
+  const grids = layers.filter(l=>layerGridData[l.id]).map(l=>({l, g:layerGridData[l.id]}));
+  const ores = oreBodies.filter(o=>o.active);
+  const sum = a => { let s = 0; for(let i=0;i<a.length;i++) if(isFinite(a[i])) s += a[i]*(1+(i%7)); return s; };
+  const sig = JSON.stringify([want, center, grids.map(({l,g})=>[l.id,l.name,l.color,(layerVolParams[l.id]||{}).density,g.bounds,sum(g.topYArr),sum(g.btmYArr)]), layers.map(l=>l.id), activeFaults(),
+    ores, Object.entries(wells).map(([n,w])=>[n,w.x,w.y,w.zt,w.samples.length]), layers.map(l=>((structuralControlPointsByLayer[l.id]||{}).top||[]).reduce((s,p)=>s+p.val,0))]);
+  if(groundModel && groundModel.sig===sig) return groundModel;
+  groundModel = null;
+  if(verticalMode!=='ngf') return null;
+  const ground = chooseGround(want);
+  if(!ground) return null;
+  const mats = [{id:'', name:tr2('Non modélisé','Not modelled'), color:'#5b5f66', density:2.5}];
+  const beds = grids.map(({l,g})=>({g, high:sum(g.topYArr)/g.topYArr.length, m:mats.push({id:l.id, name:l.name, color:l.color, density:(layerVolParams[l.id]||{}).density||2.7})-1})).sort((a,b)=>b.high-a.high);
+  const fields = ores.map(ob=>{ const f = computeOreBodyField(ob); return f && {f, iso:ob.isoLevel!=null && isFinite(ob.isoLevel) ? ob.isoLevel : 0.5, m:mats.push({id:ob.id, name:ob.name, color:ob.color, density:ob.density||2.7, ore:ob, grade:f.avgGrade})-1}; }).filter(Boolean);
+  const box = {x0:Infinity,x1:-Infinity,y0:Infinity,y1:-Infinity}, grow = (x,y)=>{ box.x0=Math.min(box.x0,x); box.x1=Math.max(box.x1,x); box.y0=Math.min(box.y0,y); box.y1=Math.max(box.y1,y); };
+  if(beds.length) beds.forEach(({g})=>{ const n = g.worldXArr.length-1; grow(g.worldXArr[0],g.worldYArr[0]); grow(g.worldXArr[n],g.worldYArr[n]); });
+  else { Object.values(wells).forEach(w=>grow(w.x,w.y)); const pad = 0.1*Math.hypot(box.x1-box.x0,box.y1-box.y0); box.x0-=pad; box.x1+=pad; box.y0-=pad; box.y1+=pad; }
+  const oreAt = (o,x,y,v) => { // champ d'indicateur, interpolé entre les 8 coins de sa maille
+    const f = o.f, a = (x-f.minX)/f.cellSizeReal.x, b = (y-f.minY)/f.cellSizeReal.y, d = (v-f.minV)/f.cellSizeReal.v;
+    if(!(a>=0 && b>=0 && d>=0 && a<f.nx && b<f.ny && d<f.nz)) return 0;
+    const i = Math.floor(a), j = Math.floor(b), k = Math.floor(d), sx = f.nx+1, sy = sx*(f.ny+1); let s = 0;
+    for(let c=0;c<8;c++){ const di = c&1, dj = c>>1&1, dk = c>>2, w = (di?a-i:1-a+i)*(dj?b-j:1-b+j)*(dk?d-k:1-d+k), q = f.corners[(i+di)+(j+dj)*sx+(k+dk)*sy]; if(isFinite(q)) s += w*q; }
+    return s;
+  };
+  const column = (x,y) => {
+    if(x<box.x0 || x>box.x1 || y<box.y0 || y>box.y1) return null;
+    const g = ground.at(x,y);
+    if(!isFinite(g)) return null;
+    const segs = []; let cur = g, seen = !beds.length;
+    beds.forEach(({g:q,m})=>{
+      const t = Math.min(cur, gridValueAt(q,q.topYArr,x,y)), b = gridValueAt(q,q.btmYArr,x,y);
+      if(!isFinite(t) || !isFinite(b)) return;
+      seen = true;
+      if(t-b<1e-3) return;
+      if(cur-t>1e-3) segs.push({top:cur, btm:t, m:0});
+      segs.push({top:t, btm:b, m}); cur = b;
+    });
+    if(!seen) return null;
+    segs.push({top:cur, btm:-Infinity, m:0});
+    fields.forEach(o=>{
+      const f = o.f, vTop = Math.min(g, f.minV+f.nz*f.cellSizeReal.v), n = f.nz*2, dv = (vTop-f.minV)/n;
+      if(!(dv>0) || x<f.minX || y<f.minY || x>f.minX+f.nx*f.cellSizeReal.x || y>f.minY+f.ny*f.cellSizeReal.y) return;
+      let from = null;
+      for(let k=0;k<=n;k++){
+        const on = k<n && oreAt(o,x,y,f.minV+(k+0.5)*dv)>=o.iso;
+        if(on && from===null) from = f.minV+k*dv;
+        if(!on && from!==null){ putSegment(segs, from, f.minV+k*dv, o.m); from = null; }
+      }
+    });
+    return segs;
+  };
+  const M = {sig, ground, mats, box, column};
+  // Vue d'ensemble : sert à la carte, à la proposition de fosse et à la hauteur maximale du sol.
+  const N = 44, map = {n:N, dx:(box.x1-box.x0)/N, dy:(box.y1-box.y0)/N, cols:[]};
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++) map.cols.push(column(box.x0+(i+0.5)*map.dx, box.y0+(j+0.5)*map.dy));
+  M.map = map; M.high = map.cols.reduce((h,q)=> q ? Math.max(h,q[0].top) : h, -Infinity);
+  return groundModel = M;
+}
+function putSegment(segs, btm, top, m){
+  const out = [];
+  segs.forEach(s=>{
+    if(s.btm>=top || s.top<=btm){ out.push(s); return; }
+    if(s.top>top) out.push({top:s.top, btm:top, m:s.m});
+    out.push({top:Math.min(s.top,top), btm:Math.max(s.btm,btm), m});
+    if(s.btm<btm) out.push({top:btm, btm:s.btm, m:s.m});
+  });
+  segs.length = 0; out.forEach(s=>segs.push(s));
+}
+
+/* ---------- fosse : géométrie et tonnages ---------- */
+// Hauteur des gradins à la distance d du pied : front, banquette, front…
+function stairHeight(d, p){
+  if(d<=0) return 0;
+  const slope = Math.tan(p.face*Math.PI/180), step = p.bench/slope+p.berm, n = Math.floor(d/step);
+  return n*p.bench+Math.min(p.bench, (d-n*step)*slope);
+}
+function polyDistance(poly, x, y){ // 0 à l'intérieur
+  let on = false, best = Infinity;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const a = poly[i], b = poly[j], dx = b[0]-a[0], dy = b[1]-a[1];
+    if((a[1]>y)!==(b[1]>y) && x<dx*(y-a[1])/dy+a[0]) on = !on;
+    const t = Math.max(0, Math.min(1, ((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+    best = Math.min(best, Math.hypot(x-a[0]-t*dx, y-a[1]-t*dy));
+  }
+  return on ? 0 : best;
+}
+// L'épaisseur d'un matériau est-elle bien connue ici ? D'après le même calcul que « Où forer ensuite ».
+function knownness(mat){
+  const pts = drillPoints((mat.ore?'ore:':'thk:')+mat.id).filter(p=>p.well), places = new Set(pts.map(p=>Math.round(p.x)+'_'+Math.round(p.y)));
+  if(places.size<4) return ()=>false;
+  if(places.size<pts.length || pts.length>DRILL_MAX_POINTS) pts.splice(0, pts.length, ...[...places].slice(0,DRILL_MAX_POINTS).map(k=>pts.find(p=>Math.round(p.x)+'_'+Math.round(p.y)===k)));
+  const zone = drillZone(pts), m = fitDrillModel(pts);
+  if(!m) return zone; // épaisseur constante partout
+  const hits = pts.map(p=>p.val).filter(v=>v>0).sort((a,b)=>a-b), half = (hits[hits.length>>1]||0)/2;
+  return (x,y)=>{ if(!zone(x,y)) return false; const r = drillPredict(m,pts,m.L,x,y,m.u), sd = Math.sqrt(r.v*m.sill); return mat.ore ? normalCdf((r.mean-half)/(sd+1e-9))>0.8 : sd<=0.25*Math.max(0,r.mean); };
+}
+function computePit(p){
+  const M = buildGroundModel(p.ground);
+  if(!M) return {error:'model'};
+  const step = p.bench/Math.tan(p.face*Math.PI/180)+p.berm, reach = Math.max(1, Math.ceil((M.high-p.floor)/p.bench))*step;
+  if(!(M.high>p.floor)) return {error:'high'};
+  const xs = p.poly.map(q=>q[0]), ys = p.poly.map(q=>q[1]), x0 = Math.min(...xs)-reach, x1 = Math.max(...xs)+reach, y0 = Math.min(...ys)-reach, y1 = Math.max(...ys)+reach;
+  const c = Math.max(Math.max(x1-x0,y1-y0)/170, 0.5), nx = Math.ceil((x1-x0)/c), ny = Math.ceil((y1-y0)/c), cells = nx*ny;
+  const raw = new Float64Array(cells), proj = new Float64Array(cells), cols = new Array(cells), a = p.dir*Math.PI/180, ux = Math.sin(a), uy = Math.cos(a);
+  let outside = 0, dugAll = 0;
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const k = j*nx+i, x = x0+(i+0.5)*c, y = y0+(j+0.5)*c;
+    raw[k] = p.floor+stairHeight(polyDistance(p.poly,x,y),p); proj[k] = x*ux+y*uy;
+    cols[k] = raw[k]<M.high ? M.column(x,y) : null;
+    if(cols[k]){ if(cols[k][0].top>raw[k]) dugAll++; } else if(raw[k]<M.high-(M.high-p.floor)*0.3) outside++;
+  }
+  const useful = M.mats.map((m,i)=> i>0 && p.mats.includes(m.id));
+  const run = {p, M, x0, y0, c, nx, ny, raw, proj, cols, useful, reach, outsideShare:outside/(outside+dugAll||1)};
+  // Connaissance évaluée sur une grille grossière : elle varie lentement.
+  const K = 18; run.known = new Map();
+  useful.forEach((u,m)=>{ if(!u) return; const f = knownness(M.mats[m]), t = []; for(let j=0;j<K;j++) for(let i=0;i<K;i++) t.push(f(x0+(i+0.5)*nx*c/K, y0+(j+0.5)*ny*c/K)); run.known.set(m,t); });
+  run.knownAt = (m,i,j) => run.known.get(m)[Math.min(K-1,Math.floor(j*K/ny))*K+Math.min(K-1,Math.floor(i*K/nx))];
+  run.total = tallyPit(run, null, true);
+  return run;
+}
+// front : position du front d'avancement (null = fosse finie).
+const pitFloorAt = (run, z, proj, front) => front===null ? z : Math.max(z, run.p.floor+stairHeight(proj-front, run.p));
+function tallyPit(run, front, detail){
+  const {p, M, c, nx, ny, raw, proj, cols, useful} = run, area = c*c, vol = new Float64Array(M.mats.length), benches = [];
+  let sure = 0, cover = 0, dug = 0, deep = 0;
+  for(let k=0;k<cols.length;k++){
+    const q = cols[k]; if(!q) continue;
+    const z = pitFloorAt(run, raw[k], proj[k], front), g = q[0].top;
+    if(!(g>z)) continue;
+    dug++; if(g-z>deep) deep = g-z;
+    let reached = false, over = 0;
+    for(const s of q){
+      if(s.top<=z) break;
+      const b = Math.max(z,s.btm), h = s.top-b, u = useful[s.m];
+      vol[s.m] += h*area;
+      if(u) reached = true; else if(!reached) over += h;
+      if(!detail) continue;
+      if(u && run.knownAt(s.m, k%nx, Math.floor(k/nx))) sure += h*area*M.mats[s.m].density;
+      for(let n=Math.max(0,Math.floor((b-p.floor)/p.bench)); p.floor+n*p.bench<s.top; n++){
+        const t = Math.min(s.top,p.floor+(n+1)*p.bench)-Math.max(b,p.floor+n*p.bench);
+        if(t>0){ const r = benches[n] = benches[n]||{n, useful:0, waste:0}; r[u?'useful':'waste'] += t*area*M.mats[s.m].density; }
+      }
+    }
+    if(reached) cover += over*area; // sans matériau dessous, ce n'est pas de la découverture
+  }
+  const out = {vol, sure, cover, deep, area:dug*area, benches:benches.filter(Boolean), useful:0, waste:0, usefulV:0, wasteV:0, metals:[]};
+  vol.forEach((v,m)=>{ const t = v*M.mats[m].density; if(useful[m]){ out.useful += t; out.usefulV += v; if(t>0 && M.mats[m].grade>0) out.metals.push({name:M.mats[m].ore.el1Name||M.mats[m].name, t:t*M.mats[m].grade}); } else { out.waste += t; out.wasteV += v; } });
+  return out;
+}
+// Position du front pour une part donnée du tonnage vendu.
+function frontForShare(run, share){
+  if(share>=1) return null;
+  if(!run.steps){
+    let lo = Infinity, hi = -Infinity;
+    run.cols.forEach((q,k)=>{ if(q && q[0].top>run.raw[k]){ lo = Math.min(lo,run.proj[k]); hi = Math.max(hi,run.proj[k]); } });
+    lo -= run.reach; const goal = run.total.useful>0 ? 'useful' : 'waste', N = 36;
+    run.steps = Array.from({length:N+1}, (_,i)=>{ const s = lo+(hi-lo)*i/N; return {s, t:tallyPit(run,s,false)[goal]/(run.total[goal]||1)}; });
+  }
+  const st = run.steps; let i = 1; while(i<st.length-1 && st[i].t<share) i++;
+  const a = st[i-1], b = st[i];
+  return a.s+(b.s-a.s)*Math.max(0,Math.min(1,(share-a.t)/((b.t-a.t)||1)));
+}
+
+/* ---------- fosse : vue 3D ---------- */
+// Tout ce qui est au-dessus de la fosse est effacé au dessin, d'après une carte de ses altitudes :
+// couches, face de coupe et minerai restent tels quels, rien n'est recalculé.
+const digUniforms = {digOn:{value:0}, digMap:{value:null}, digBox:{value:null}, digCell:{value:1}};
+function digMaterial(mat){
+  if(!mat || mat.userData.dig) return;
+  mat.userData.dig = true;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, digUniforms);
+    sh.vertexShader = 'varying vec3 vDig;\n'+sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 digP = vec4(transformed,1.0);\n#ifdef USE_INSTANCING\ndigP = instanceMatrix*digP;\n#endif\nvDig = (modelMatrix*digP).xyz;');
+    sh.fragmentShader = 'varying vec3 vDig;\nuniform float digOn;\nuniform float digCell;\nuniform vec4 digBox;\nuniform sampler2D digMap;\nfloat digZ(vec2 q){ return texture2D(digMap,(q+0.5)/digBox.zw).r; }\n'
+      + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(digOn>0.5){ vec2 q = (vec2(-vDig.x,vDig.z)-digBox.xy)/digCell; if(q.x>=0.0 && q.y>=0.0 && q.x<=digBox.z-1.0 && q.y<=digBox.w-1.0){ vec2 i = min(floor(q),digBox.zw-2.0), f = q-i;\nfloat z = mix(mix(digZ(i),digZ(i+vec2(1.0,0.0)),f.x),mix(digZ(i+vec2(0.0,1.0)),digZ(i+vec2(1.0,1.0)),f.x),f.y); if(vDig.y>z) discard; } }');
+  };
+  mat.needsUpdate = true;
+}
+function applyPit(){
+  if(pitMesh){ scene.remove(pitMesh); pitMesh.geometry.dispose(); pitMesh.material.dispose(); pitMesh = null; }
+  digUniforms.digOn.value = 0;
+  if(pitHold) return;
+  if(!pit) pitRun = null;
+  else {
+    const M = buildGroundModel(pit.ground), sig = M ? JSON.stringify(pit)+M.sig : '';
+    if(!pitRun || pitRun.sig!==sig || !M){ pitRun = computePit(pit); pitRun.sig = sig; }
+  }
+  syncPitPanel();
+  if(!pitRun || pitRun.error || !document.getElementById('pitIn3D').checked) return;
+  const r = pitRun, front = frontForShare(r, document.getElementById('pitPhase').value/100), {nx, ny, c, x0, y0, p, M} = r, S = 1/500, SZ = S*exag;
+  const w = nx+1, h = ny+1, Z = new Float32Array(w*h), G = new Float32Array(w*h), tex = new Float32Array(w*h*4), a = p.dir*Math.PI/180;
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++){
+    const x = x0+i*c, y = y0+j*c, k = j*w+i;
+    Z[k] = pitFloorAt(r, p.floor+stairHeight(polyDistance(p.poly,x,y),p), x*Math.sin(a)+y*Math.cos(a), front);
+    const g = Z[k]<M.high ? M.ground.at(x,y) : NaN; G[k] = isFinite(g) ? g : -1e6;
+    tex[k*4] = Z[k]*SZ;
+  }
+  if(digUniforms.digMap.value) digUniforms.digMap.value.dispose();
+  const map = new THREE.DataTexture(tex, w, h, THREE.RGBAFormat, THREE.FloatType);
+  map.minFilter = map.magFilter = THREE.NearestFilter; map.needsUpdate = true;
+  digUniforms.digMap.value = map; digUniforms.digBox.value = new THREE.Vector4((x0-center.x)*S,(y0-center.y)*S,w,h); digUniforms.digCell.value = c*S; digUniforms.digOn.value = 1;
+  // Parois et fond, à la couleur de la roche mise à nu ; les fronts sont plus sombres que les banquettes.
+  const pos = [], col = [], cols = M.mats.map(m=>new THREE.Color(m.color));
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const q = r.cols[j*nx+i]; if(!q) continue;
+    const k = [j*w+i, j*w+i+1, (j+1)*w+i+1, (j+1)*w+i];
+    if(k.every(n=>Z[n]>=G[n]) || k.some(n=>G[n]<-9e5)) continue;
+    const v = k.map(n=>Math.min(Z[n],G[n])), mid = (v[0]+v[1]+v[2]+v[3])/4, seg = q.find(s=>mid<=s.top+1e-6 && mid>s.btm) || q[0];
+    const gx = (v[1]+v[2]-v[0]-v[3])/2/c, gy = (v[2]+v[3]-v[0]-v[1])/2/c, len = Math.hypot(gx,gy,1), light = 0.5+0.5*Math.max(0,(1+0.45*gx-0.3*gy)/len/1.0), f = Math.min(1.08, light), m = cols[seg.m];
+    const P = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([s,t],n)=>[-(x0+s*c-center.x)*S, v[n]*SZ, (y0+t*c-center.y)*S]);
+    [0,1,2,0,2,3].forEach(n=>{ pos.push(...P[n]); col.push(Math.min(1,m.r*f), Math.min(1,m.g*f), Math.min(1,m.b*f)); });
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
+  pitMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors:true, side:THREE.DoubleSide, clippingPlanes:document.getElementById('clipEnabled').checked ? [clipPlane] : null}));
+  scene.add(pitMesh);
+  Object.values(layerMeshes).forEach(m=>{ if(m) m.traverse(o=> digMaterial(o.material)); });
+  if(cutFace) cutFace.traverse(o=> digMaterial(o.material));
+  Object.values(oreBodyMeshes).forEach(m=>{ if(m) digMaterial(m.material); }); // pas ses copies « pochoir », qui servent à boucher la coupe
+}
+function drawPitProfile(ctx, ds, at, px, py, hi){
+  if(!pit) return;
+  const M = buildGroundModel(pit.ground); if(!M) return;
+  const rows = ds.map(d=>{ const q = at(d), z = pit.floor+stairHeight(polyDistance(pit.poly,q.x,q.y),pit), g = M.ground.at(q.x,q.y); return {d, z, dug:isFinite(g) && z<g}; });
+  let run = [];
+  const flush = () => {
+    if(run.length>1){
+      ctx.beginPath(); ctx.moveTo(px(run[0].d),py(hi)); run.forEach(r=>ctx.lineTo(px(r.d),py(r.z))); ctx.lineTo(px(run[run.length-1].d),py(hi)); ctx.closePath(); ctx.fillStyle = '#0a0e11'; ctx.fill();
+      ctx.beginPath(); run.forEach((r,i)=>ctx[i?'lineTo':'moveTo'](px(r.d),py(r.z))); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    run = [];
+  };
+  rows.forEach(r=>{ if(r.dug) run.push(r); else flush(); }); flush();
+}
+
+/* ---------- fosse : panneau ---------- */
+const PIT_FIELDS = {pitFloor:'floor', pitBench:'bench', pitBerm:'berm', pitFace:'face', pitRate:'rate', pitRecovery:'recovery', pitDir:'dir'};
+function pitChanged(){ buildCutFace(); scheduleAutosave(); }
+function pitMatList(){ return layers.filter(l=>layerGridData[l.id]).map(l=>({id:l.id, name:l.name, color:l.color})).concat(oreBodies.filter(o=>o.active).map(o=>({id:o.id, name:o.name, color:o.color}))); }
+window.onPitParam = function(){
+  const q = Object.assign({}, pit || Object.assign({}, PIT_DEFAULTS, {poly:[[0,0],[1,0],[0,1]]}));
+  Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const v = document.getElementById(id).value; q[k] = v==='' ? null : v; });
+  q.ground = document.getElementById('pitGround').value || 'auto';
+  q.mats = [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
+  if(!pit) return;
+  pit = readPit(q); pitChanged();
+}
+// Fenêtre où l'on enlève le moins de stérile par tonne utile ; fond au pied moyen du matériau.
+window.proposePit = function(){
+  const want = pit ? pit.ground : (document.getElementById('pitGround').value||'auto'), M = buildGroundModel(want);
+  if(!M) return setStatusEl('pitStatus', pitWhy('model'), 'fail');
+  let mats = [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
+  if(!mats.length){ const ore = M.mats.find(m=>m.ore), l = layers.filter(l=>l.type!=='seal' && layerGridData[l.id])[0]; const m = ore || l; if(m) mats = [m.id]; }
+  if(!mats.length) return setStatusEl('pitStatus', tr2('Coche d\'abord le matériau à vendre.','First tick the material to sell.'), 'fail');
+  const N = M.map.n, on = M.mats.map(m=>mats.includes(m.id)), info = M.map.cols.map(q=>{ if(!q) return null; let over = 0, pend = 0, use = 0, low = null; q.forEach(s=>{ const h = s.top-s.btm; if(on[s.m]){ over += pend; pend = 0; use += h; low = s.btm; } else pend += h; }); return {over, use, low, g:q[0].top}; });
+  const lows = info.filter(q=>q && q.use>0).map(q=>q.low), base = lows.reduce((a,b)=>a+b,0)/(lows.length||1);
+  let best = null;
+  const w = Math.round(N*0.32), h = Math.round(N*0.28), edge = Math.round(N*0.12);
+  for(let j=edge;j+h<=N-edge;j+=2) for(let i=edge;i+w<=N-edge;i+=2){
+    let over = 0, use = 0, low = 0, n = 0, ok = true;
+    for(let b=0;b<h && ok;b++) for(let a=0;a<w;a++){ const q = info[(j+b)*N+i+a]; if(!q){ ok = false; break; } if(q.use>0){ over += q.over; use += q.use; low += q.low; n++; } else over += Math.max(0,q.g-base); } // colonne stérile : à creuser quand même
+    if(!ok || !n) continue;
+    const score = use*use/(over+use*0.2+1e-9);
+    if(!best || score>best.score) best = {score, i, j, floor:low/n};
+  }
+  if(!best) return setStatusEl('pitStatus', tr2('Aucun emplacement trouvé pour ce matériau dans la zone modélisée.','No location found for this material inside the modelled area.'), 'fail');
+  // Bandes sans matériau retirées des quatre côtés.
+  const has = (i0,j0,i1,j1)=>{ for(let j=j0;j<j1;j++) for(let i=i0;i<i1;i++) if(info[j*N+i].use>0) return true; return false; };
+  let i0 = best.i, j0 = best.j, i1 = i0+w, j1 = j0+h;
+  while(i1-i0>3 && !has(i0,j0,i0+1,j1)) i0++;
+  while(i1-i0>3 && !has(i1-1,j0,i1,j1)) i1--;
+  while(j1-j0>3 && !has(i0,j0,i1,j0+1)) j0++;
+  while(j1-j0>3 && !has(i0,j1-1,i1,j1)) j1--;
+  pushUndoSnapshot();
+  const fresh = !pit;
+  const X = i=>M.box.x0+i*M.map.dx, Y = j=>M.box.y0+j*M.map.dy;
+  pit = readPit(Object.assign({}, PIT_DEFAULTS, pit||{}, {mats, floor:Math.round(best.floor), poly:[[X(i0),Y(j0)],[X(i1),Y(j0)],[X(i1),Y(j1)],[X(i0),Y(j1)]]}));
+  pitDraft = null; document.getElementById('pitPhase').value = 100;
+  if(fresh){ // production de départ : de quoi tenir environ 25 ans, arrondie
+    const r = computePit(pit), y = r.total ? r.total.useful*pit.recovery/2500 : 0;
+    if(y>0){ const g = Math.pow(10,Math.floor(Math.log10(y))); pit.rate = Math.round(y/g)*g; }
+  }
+  pitChanged();
+}
+window.deletePit = function(){ if(!pit && !pitDraft) return; if(pit) pushUndoSnapshot(); pit = null; pitDraft = null; pitChanged(); }
+window.togglePitDraw = function(){
+  if(pitDraft && pitDraft.length>=3){
+    const M = buildGroundModel(pit ? pit.ground : 'auto'), poly = pitDraft; pitDraft = null;
+    if(pit) pushUndoSnapshot();
+    if(pit) pit = readPit(Object.assign({}, pit, {poly}));
+    else { // fond et matériau repris de la proposition automatique, contour de l'utilisateur
+      window.proposePit(); if(pit) pit.poly = poly; else if(M) pit = readPit(Object.assign({}, PIT_DEFAULTS, {poly, floor:Math.round(M.high-30)}));
+    }
+    return pitChanged();
+  }
+  pitDraft = pitDraft ? null : [];
+  syncPitPanel();
+}
+window.onPitPhase = function(){ buildCutFace(); }
+const pitWhy = k => ({
+  model:tr2('Il faut des couches actives (« Réservoirs 3D ») ou un corps minéralisé, l\'altitude des têtes de forage, et l\'axe vertical en NGF.','Active layers ("3D reservoirs") or an ore body, collar elevations, and the vertical axis in elevation are needed.'),
+  high:tr2('Le fond est plus haut que le sol : baisse son altitude.','The floor is above the ground: lower its elevation.')})[k];
+const tonnes = t => t>=1e6 ? (t/1e6).toFixed(t>=1e7?1:2)+' Mt' : t>=1e3 ? (t/1e3).toFixed(0)+' kt' : t>=10 ? t.toFixed(0)+' t' : t>0 ? Number(t.toPrecision(2))+' t' : '0 t';
+function syncPitPanel(){
+  const mats = pitMatList(), key = mats.map(m=>m.id+m.name).join('|'), same = document.getElementById('pitMats').dataset.key===key;
+  document.getElementById('pitMats').dataset.key = key;
+  const chosen = pit ? pit.mats : !same ? [] : [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value);
+  document.getElementById('pitMats').innerHTML = mats.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;text-transform:none;letter-spacing:0;"><input type="checkbox" value="${escapeHtml(m.id)}" ${chosen.includes(m.id)?'checked':''} onchange="onPitParam()"><i style="width:11px;height:11px;border-radius:2px;background:${escapeHtml(m.color)};"></i>${escapeHtml(m.name)}</label>`).join('')
+    || `<div class="note">${tr2('Active d\'abord des couches.','Activate layers first.')}</div>`;
+  const src = groundSources(), sel = document.getElementById('pitGround'), cur = pit ? pit.ground : (sel.value||'auto');
+  sel.innerHTML = [['auto',tr2('Automatique','Automatic')], ...(src.collars.length>=4 ? [['collars',tr2('Têtes de forage','Drill collars')]] : []), ...src.surfaces.map(s=>[s.id,tr2('Toit de ','Top of ')+s.name])].map(([v,t])=>`<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join('');
+  sel.value = [...sel.options].some(o=>o.value===cur) ? cur : 'auto';
+  const from = pit || PIT_DEFAULTS;
+  Object.entries(PIT_FIELDS).forEach(([id,k])=>{ const el = document.getElementById(id); if(document.activeElement!==el || el.tagName==='SELECT') el.value = from[k]; el.disabled = !pit; });
+  document.getElementById('pitDrawBtn').textContent = !pitDraft ? tr2('Dessiner le fond','Draw the floor') : pitDraft.length>=3 ? tr2('Terminer le contour','Finish outline') : tr2('Annuler le dessin','Cancel drawing');
+  if(document.getElementById('panelPit').open) drawPitMap();
+  renderPitResult();
+}
+function renderPitResult(){
+  const box = document.getElementById('pitResult'), r = pitRun && !pitRun.error ? pitRun : null, row = document.getElementById('pitPhaseRow');
+  row.style.display = r ? '' : 'none';
+  if(pitDraft) setStatusEl('pitStatus', tr2(`Clique sur la carte pour poser les coins du fond (${pitDraft.length} posé${pitDraft.length>1?'s':''}, 3 au moins).`,`Click on the map to place the floor corners (${pitDraft.length} placed, at least 3).`));
+  else if(!pit) setStatusEl('pitStatus', tr2('Aucune fosse. L\'outil peut en proposer une là où le stérile est le plus mince.','No pit yet. The tool can suggest one where waste is thinnest.'));
+  if(!r){ box.innerHTML = ''; if(pit && pitRun && !pitDraft) setStatusEl('pitStatus', pitWhy(pitRun.error), 'fail'); return; }
+  const t = r.total, p = r.p, sold = t.useful*p.recovery/100, years = sold/p.rate, share = document.getElementById('pitPhase').value/100;
+  const angle = Math.atan(p.bench/(p.bench/Math.tan(p.face*Math.PI/180)+p.berm))*180/Math.PI;
+  if(!pitDraft){
+    const warn = [];
+    if(!p.mats.length) warn.push(tr2('Coche au moins un matériau vendu.','Tick at least one material sold.'));
+    else if(!(t.useful>0)) warn.push(tr2('La fosse n\'atteint aucun matériau vendu : descends le fond ou déplace-la.','The pit reaches no material sold: lower the floor or move it.'));
+    if(r.outsideShare>0.02) warn.push(tr2(`${Math.round(r.outsideShare*100)} % de la fosse sort de la zone modélisée : ces volumes ne sont pas comptés.`,`${Math.round(r.outsideShare*100)}% of the pit lies outside the modelled area: those volumes are not counted.`));
+    if(t.useful>0 && t.sure/t.useful<0.5) warn.push(tr2('Plus de la moitié du tonnage est mal connue : ajoute des forages (« Où forer ensuite »).','More than half of the tonnage is poorly known: add drill holes ("Where to drill next").'));
+    setStatusEl('pitStatus', warn.length ? warn.join(' ') : tr2('Fosse calculée.','Pit computed.'), warn.length ? 'fail' : 'ok');
+  }
+  const rows = [
+    [tr2('Matériau utile','Useful material'), `<b>${tonnes(t.useful)}</b>`],
+    [tr2('dont bien connu','of which well known'), t.useful>0 ? Math.round(100*t.sure/t.useful)+' %' : '—'],
+    ...t.metals.map(q=>[escapeHtml(q.name)+tr2(' contenu (teneur moyenne)',' contained (average grade)'), tonnes(q.t)]),
+    [tr2('Stérile à déplacer','Waste to move'), tonnes(t.waste)],
+    [tr2('dont découverture','of which overburden'), formatVolume(t.cover)],
+    [tr2('Stérile par tonne utile','Waste per useful tonne'), t.useful>0 ? (t.waste/t.useful).toFixed(2)+' t' : '—'],
+    [tr2('Durée','Life'), t.useful>0 ? (years>=1.95 ? Math.round(years)+tr2(' ans',' years') : Math.max(1,Math.round(years*12))+tr2(' mois',' months')) : '—'],
+    [tr2('Emprise au sol','Footprint'), (t.area/1e4).toFixed(1)+' ha'],
+    [tr2('Profondeur maximale','Maximum depth'), t.deep.toFixed(0)+' m'],
+    [tr2('Pente générale du talus','Overall slope angle'), angle.toFixed(0)+' °'],
+  ];
+  box.innerHTML = '<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;">'+rows.map(([a,b])=>`<tr><td style="padding:4px 6px 4px 0;border-bottom:1px solid var(--line);color:var(--paper-dim);">${a}</td><td style="padding:4px 0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;">${b}</td></tr>`).join('')+'</table>';
+  document.getElementById('pitPhaseLabel').textContent = tr2('Avancement : ','Progress: ')+Math.round(share*100)+' %'+(years>=1.95 ? tr2(` · vers l'année ${Math.round(years*share)} sur ${Math.round(years)}`,` · around year ${Math.round(years*share)} of ${Math.round(years)}`) : '');
+}
+function drawPitMap(){
+  const cv = document.getElementById('pitCanvas'), x = cv.getContext('2d'), W = 320, H = 340, M = buildGroundModel(pit ? pit.ground : (document.getElementById('pitGround').value||'auto'));
+  x.setTransform(cv.width/W,0,0,cv.height/H,0,0); x.fillStyle = '#0a0e11'; x.fillRect(0,0,W,H); pitView = null;
+  if(!M) return;
+  const T = 24, B = 48, L = 8, s = Math.min((W-L*2)/(M.box.x1-M.box.x0),(H-T-B)/(M.box.y1-M.box.y0)), ox = (W-(M.box.x1-M.box.x0)*s)/2, oy = T+((H-T-B)-(M.box.y1-M.box.y0)*s)/2;
+  const px = v=>ox+(v-M.box.x0)*s, py = v=>oy+(M.box.y1-v)*s; pitView = {x:u=>(u-ox)/s+M.box.x0, y:v=>M.box.y1-(v-oy)/s, px, py};
+  const mats = pit ? pit.mats : [...document.querySelectorAll('#pitMats input:checked')].map(e=>e.value), on = M.mats.map(m=>mats.includes(m.id)), N = M.map.n;
+  const over = M.map.cols.map(q=>{ if(!q) return NaN; let o = 0; for(const g of q){ if(on[g.m]) return o; o += g.top-g.btm; } return NaN; }), ok = over.filter(isFinite), lo = 0, hi = Math.max(1, ...ok);
+  const w = M.map.dx*s, h = M.map.dy*s;
+  over.forEach((v,k)=>{ if(!M.map.cols[k]) return; x.fillStyle = isFinite(v) ? 'rgb('+mapHeatColor((v-lo)/(hi-lo),VIRIDIS_HEAT_STOPS).map(q=>Math.round(q*255)).join()+')' : '#2a2d33'; x.fillRect(ox+(k%N)*w-0.15, oy+(N-1-Math.floor(k/N))*h-0.15, w+0.3, h+0.3); });
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '600 12px sans-serif'; x.fillStyle = '#ede7da'; x.fillText(ok.length ? tr2('Épaisseur à enlever avant le matériau','Thickness to strip above the material') : tr2('Zone modélisée','Modelled area'), L, 12);
+  x.textAlign = 'right'; x.font = '11px sans-serif'; x.fillText('N ↑', W-L, 12);
+  if(pitRun && !pitRun.error && !pitDraft && pitDrag<0){ // bord de la fosse au niveau du sol
+    const r = pitRun, dug = (i,j)=>{ const q = i>=0&&j>=0&&i<r.nx&&j<r.ny ? r.cols[j*r.nx+i] : null; return !!q && q[0].top>r.raw[j*r.nx+i]; };
+    x.save(); x.beginPath(); x.rect(ox,oy,(M.box.x1-M.box.x0)*s,(M.box.y1-M.box.y0)*s); x.clip(); x.beginPath();
+    for(let j=0;j<=r.ny;j++) for(let i=0;i<=r.nx;i++){ const X = r.x0+i*r.c, Y = r.y0+j*r.c, d = dug(i,j); if(d!==dug(i-1,j)){ x.moveTo(px(X),py(Y)); x.lineTo(px(X),py(Y+r.c)); } if(d!==dug(i,j-1)){ x.moveTo(px(X),py(Y)); x.lineTo(px(X+r.c),py(Y)); } }
+    x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.restore();
+  }
+  Object.values(wells).forEach(q=>{ x.beginPath(); x.arc(px(q.x),py(q.y),2,0,7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#0a0e11'; x.lineWidth = 0.8; x.stroke(); });
+  const poly = pitDraft || (pit && pit.poly);
+  if(poly && poly.length){
+    x.beginPath(); poly.forEach((q,i)=>x[i?'lineTo':'moveTo'](px(q[0]),py(q[1]))); if(!pitDraft) x.closePath();
+    x.strokeStyle = '#0a0e11'; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#ff5ea8'; x.lineWidth = 2; x.stroke();
+    poly.forEach(q=>{ x.beginPath(); x.arc(px(q[0]),py(q[1]),4.5,0,7); x.fillStyle = '#ff5ea8'; x.fill(); x.strokeStyle = '#0a0e11'; x.lineWidth = 1.2; x.stroke(); });
+  }
+  x.font = '10.5px sans-serif'; x.fillStyle = '#c8c2b4';
+  if(ok.length){ const g = x.createLinearGradient(L,0,L+110,0); VIRIDIS_HEAT_STOPS.forEach(([t,k])=>g.addColorStop(t,`rgb(${k.join()})`)); x.fillStyle = g; x.fillRect(L,H-38,110,7); x.fillStyle = '#c8c2b4'; x.textAlign = 'left'; x.fillText('0 m',L,H-23); x.textAlign = 'right'; x.fillText(hi.toFixed(0)+' m',L+110,H-23); }
+  x.textAlign = 'left'; x.fillStyle = '#ff8cc3'; x.fillText(tr2('— fond','— floor'), L+128, H-34); x.fillStyle = '#fff'; x.fillText(tr2('— bord au sol','— rim'), L+175, H-34); x.fillStyle = '#c8c2b4'; x.fillText(tr2('○ forage','○ drill hole'), L+128, H-19);
+}
+(function(){
+  const cv = document.getElementById('pitCanvas'), where = e=>{ const b = cv.getBoundingClientRect(); return [(e.clientX-b.left)/b.width*320, (e.clientY-b.top)/b.height*340]; };
+  let before = null;
+  cv.addEventListener('pointerdown', e=>{
+    if(!pitView) return;
+    const [u,v] = where(e);
+    if(pitDraft){ pitDraft.push([pitView.x(u),pitView.y(v)]); return syncPitPanel(); }
+    if(!pit) return;
+    pitDrag = pit.poly.findIndex(q=>Math.hypot(pitView.px(q[0])-u, pitView.py(q[1])-v)<14);
+    if(pitDrag>=0){ before = pit.poly.map(q=>q.slice()); cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', e=>{ if(pitDrag<0 || !pitView) return; const [u,v] = where(e); pit.poly[pitDrag] = [pitView.x(u),pitView.y(v)]; drawPitMap(); });
+  const drop = ()=>{ if(pitDrag<0) return; pitDrag = -1; const now = pit.poly; pit.poly = before; pushUndoSnapshot(); pit.poly = now; pitChanged(); };
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+  document.getElementById('panelPit').addEventListener('toggle', e=>{ if(e.target.open) syncPitPanel(); });
+})();
+window.exportPit = function(){
+  if(!pitRun || pitRun.error) return;
+  const p = pitRun.p, rows = [['gradin','de_m','a_m','utile_t','sterile_t']].concat(pitRun.total.benches.slice().reverse().map(b=>[b.n+1,(p.floor+b.n*p.bench).toFixed(1),(p.floor+(b.n+1)*p.bench).toFixed(1),b.useful.toFixed(0),b.waste.toFixed(0)]));
+  triggerDownload(URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'})), 'geomodeler-carriere.csv', true);
+}
+
 /* ---------- face de coupe (blocs pleins et noms des couches) ---------- */
 let cutFace = null;
 function textSprite(text, height, color){
@@ -8423,6 +8950,10 @@ function textSprite(text, height, color){
 // Sans elle, couper la scène montrerait des volumes creux. Les couches sont coupées un peu en
 // retrait du plan de coupe général : les puits situés sur la coupe restent visibles devant.
 function buildCutFace(){
+  buildCutFaceOnly();
+  applyPit();
+}
+function buildCutFaceOnly(){
   if(cutFace){ scene.remove(cutFace); labelScene.remove(cutFace.userData.labels); cutFace.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); cutFace = null; }
   const on = document.getElementById('clipEnabled').checked;
   const shown = layers.filter(l=> layerActive[l.id] && layerMeshes[l.id] && layerGridData[l.id]);
@@ -9622,6 +10153,7 @@ function oreBodySummaries(){
 }
 function renderOreBodyStatsPanel(){
   syncDrillPlan();
+  if(pit && !pitHold) buildCutFace(); else syncPitPanel();
   const el = document.getElementById('oreBodyStatsPanel');
   if(!el) return;
   const card = html => `<div style="border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;background:var(--ink);font-size:12px;">${html}</div>`;
@@ -10413,6 +10945,7 @@ function refreshActiveReservoirs(){
   updateVariogramPlot();
   updateContourMap();
   syncDrillPlan();
+  syncPitPanel();
   scheduleAutosave();
 }
 
@@ -10597,6 +11130,7 @@ function drawSection(canvas, W, H, names, shown){
     rows.forEach(r=>{ if(isFinite(r.top) && isFinite(r.btm)) run.push(r); else flush(); });
     flush();
   });
+  drawPitProfile(ctx, ds, at, px, py, hi);
   names.forEach((n,i)=>{
     const w = wells[n], tr = w.trajectory && w.trajectory.length>1 ? w.trajectory : null;
     const u = at(i===0 ? 0 : dist[i]);
@@ -11655,7 +12189,7 @@ renderAssistant();
 // pour ne jamais modifier l'état de l'appli pendant la visite (voir tourPositionFor).
 const TOUR_STEPS = [
   { title:'Bienvenue dans GeoModeler', text:'Un outil de modélisation géologique 3D (réservoirs, interpolation géostatistique, failles, export) qui tourne entièrement dans ce fichier HTML — rien à installer, aucune donnée envoyée nulle part. Cette visite fait le tour des briques principales en une minute.' },
-  { selector:'#panelDonnees .scene-grid', title:'1. Charger des données', text:'Quatre scènes prêtes à explorer : un anticlinal pétrolier, un gisement, un fossé et une nappe. Tes propres fichiers (CSV, Excel, LAS) s\'importent juste en dessous.' },
+  { selector:'#panelDonnees .scene-grid', title:'1. Charger des données', text:'Cinq scènes prêtes à explorer : un anticlinal pétrolier, un gisement, un fossé, une nappe et une carrière. Tes propres fichiers (CSV, Excel, LAS) s\'importent juste en dessous.' },
   { selector:'[data-target="panelReservoirs"]', title:'2. Construire les réservoirs', text:'Une fois les bornes toit/base collées ("Bornes des réservoirs"), active une couche ici pour l\'interpoler en volume 3D coloré par porosité, perméabilité, épaisseur ou fluide (huile/gaz/eau/minerai).' },
   { selector:'[data-target="panelInterp"]', title:'3. Choisir la méthode d\'interpolation', text:'Plus proche voisin, IDW, krigeage ou krigeage bayésien empirique (EBK) — avec variogramme expérimental ET un ajustement automatique par régression (portée/pépite/palier), pas juste une heuristique.' },
   { selector:'[data-target="panelCarte"]', title:'4. Carte 2D en isobathes', text:'Une carte en plan avec courbes de niveau, comme dans un logiciel de géomodélisation classique, pour lire la structure d\'une couche sans avoir à naviguer en 3D.' },
