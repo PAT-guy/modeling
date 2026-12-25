@@ -46,7 +46,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   check('isosurface fermée', math.open === 0, math.open);
 
   // Scènes de démonstration : le modèle reconstruit est comparé à la géologie qui a servi à créer les données
-  for (const id of ['nappe', 'fosse', 'carriere', 'gisement', 'anticlinal']) {
+  for (const id of ['nappe', 'fosse', 'carriere', 'filon', 'cheminee', 'gisement', 'anticlinal']) {
     await page.evaluate(id => loadDemoScene(id), id); await page.waitForTimeout(500);
     const s = await page.evaluate(id => {
       const d = DEMO_SCENES[id], err = [], cross = [];
@@ -116,7 +116,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await page.evaluate(() => {
     openPanelById('panelOreBody');
     const set = (i, v) => { document.getElementById(i).value = v; };
-    set('newObIndicatorMode', 'grade'); set('newObGradeCutoff', '0.15'); set('newObSearchRadius', '700'); set('newObPrice', '10');
+    set('newObIndicatorMode', 'grade'); set('newObGradeCutoff', '0.15'); set('newObSearchRadius', '700'); set('newObPrice', '10'); set('newObShape', 'amas');
     addOreBody(); set('newObRenderMode', 'isosurface'); set('newObName', 'Iso'); addOreBody();
   });
   const ob = await page.evaluate(() => oreBodySummaries().map(s => ({ n: s.cache.count, cell: s.cache.cellSizeReal, vol: s.volume_m3, r: s.range })));
@@ -148,41 +148,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { n: Object.keys(wells).length, x: end.x, y: end.y, v: end.v, grade: o && formatGrade(o.cache.avgGrade, 'gt'), color: colorForLitho('Skarn'), html: document.querySelector('#sceneCard p').innerHTML.includes('Test &lt;b&gt;'), refused };
   }, given);
   check('forages reçus : position, teneur, couleur, texte neutralisé', got.n === 3 && Math.abs(got.x - 195) < 0.5 && Math.abs(got.y) < 0.5 && Math.abs(got.v - (300 - 190 * Math.sin(Math.PI / 3))) < 0.5 && got.grade === '4.0 g/t' && got.color === '#b0603a' && got.html && got.refused, got);
-  // Fosse : volumes exacts connus (dalle de calcaire sous 10 m de stérile, sol plat, fond carré).
-  const vol = await page.evaluate(() => {
-    const keep = buildGroundModel, M = { sig: 't', high: 100, box: { x0: -2000, x1: 2000, y0: -2000, y1: 2000 }, ground: { at: () => 100 }, mats: [{ id: '', density: 2 }, { id: 'A', density: 2.5 }],
-      column: () => [{ top: 100, btm: 90, m: 0 }, { top: 90, btm: 40, m: 1 }, { top: 40, btm: -Infinity, m: 0 }] };
-    buildGroundModel = () => M; const knownKeep = knownness; knownness = () => () => true;
-    const p = { ...PIT_DEFAULTS, poly: [[-150, -100], [150, -100], [150, 100], [-150, 100]], floor: 40, bench: 15, berm: 6, face: 70, mats: ['A'] };
-    const r = computePit(p); buildGroundModel = keep; knownness = knownKeep;
-    // Aire d'un rectangle agrandi de d : A + P·d + π·d² ; somme sur la hauteur, en suivant les gradins.
-    const area = d => 60000 + 1000 * d + Math.PI * d * d, run = 15 / Math.tan(70 * Math.PI / 180);
-    const at = h => { const n = Math.floor(h / 15); return n * (run + 6) + (h - n * 15) / 15 * run; };
-    let use = 0, waste = 0; for (let h = 0.05; h < 60; h += 0.1) (h < 50 ? use += area(at(h)) * 0.1 : waste += area(at(h)) * 0.1);
-    const t = [0, 0.25, 0.5, 0.75].map(s => tallyPit(r, frontForShare(r, s), false).useful / r.total.useful), b = r.total.benches;
-    return { use: r.total.usefulV / use, waste: r.total.wasteV / waste, cover: r.total.cover / (10 * area(at(50))), t, bench: b.reduce((a, q) => a + q.useful, 0) / r.total.useful, sure: r.total.sure / r.total.useful, n: b.length };
-  });
-  check('fosse : volumes à 1 % de la valeur exacte', near(vol.use, 1, 0.01) && near(vol.waste, 1, 0.01) && near(vol.cover, 1, 0.01) && near(vol.bench, 1, 1e-6) && near(vol.sure, 1, 1e-6) && vol.n === 4, vol);
-  check('fosse : avancement fidèle au tonnage', vol.t.every((v, i) => near(v, i / 4, 0.03)), vol.t);
-  await page.evaluate(() => { loadDemoScene('carriere'); openPanelById('panelPit'); }); await page.waitForTimeout(400);
-  const q = await page.evaluate(() => {
-    const d = DEMO_SCENES.carriere, r = pitRun; let use = 0;
-    for (let k = 0; k < r.cols.length; k++) { const x = r.x0 + (k % r.nx + 0.5) * r.c - center.x, y = r.y0 + (Math.floor(k / r.nx) + 0.5) * r.c - center.y, z = d.z(x, y); use += Math.max(0, z[2] - Math.max(z[3], r.raw[k])) * r.c * r.c; }
-    const a = JSON.parse(JSON.stringify(collectAppState())), before = r.total.useful; applyAppState(a, { silent: true }); const again = pitRun.total.useful;
-    const old = { ...a }; delete old.pit; applyAppState(old, { silent: true }); const none = pit === null && !pitMesh; applyAppState(a, { silent: true });
-    return { none, ratio: r.total.usefulV / use, same: again / before, mesh: !!pitMesh, dug: digUniforms.digOn.value, out: r.outsideShare };
-  });
-  check('carrière : tonnage fidèle au sous-sol réel, sauvegarde et 3D', near(q.ratio, 1, 0.03) && near(q.same, 1, 1e-9) && q.mesh && q.dug === 1 && q.out === 0 && q.none, q);
-  await shot('carriere.png');
-  const box = await (await page.$('#pitCanvas')).boundingBox(), corner = await page.evaluate(() => [pitView.px(pit.poly[2][0]) / 320, pitView.py(pit.poly[2][1]) / 340, pitRun.total.useful]);
-  await page.evaluate(() => document.getElementById('pitCanvas').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500);
-  const bb = await (await page.$('#pitCanvas')).boundingBox();
-  await page.mouse.move(bb.x + corner[0] * bb.width, bb.y + corner[1] * bb.height); await page.mouse.down(); await page.mouse.move(bb.x + corner[0] * bb.width + 14, bb.y + corner[1] * bb.height - 10, { steps: 3 }); await page.mouse.up();
-  const dragged = await page.evaluate(() => pitRun.total.useful); await page.evaluate(() => undoLastAction());
-  const undone = await page.evaluate(() => pitRun.total.useful);
-  check('carrière : glisser un coin agrandit la fosse, annuler la rétablit', dragged > corner[2] * 1.02 && near(undone / corner[2], 1, 1e-9), [corner[2], dragged, undone]);
-  const none = await page.evaluate(() => { deletePit(); const off = digUniforms.digOn.value === 0 && !pitMesh; loadDemoScene('gisement'); proposePit(); const r = pitRun; return { off, mats: pit.mats, useful: r.total.useful, share: r.total.useful / (oreBodySummaries()[0].tonnage_t) }; });
-  check('fosse proposée sur le minerai, supprimée sans trace', none.off && none.mats.join() === 'B1' && none.share > 0.3 && none.share < 1.15, none);
   // Prochains forages : sur une surface connue, le plan doit réduire le doute annoncé, dans la zone, et mieux qu'au hasard.
   const plan = await page.evaluate(() => {
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, f = (x, y) => 40 * Math.sin(x / 300) + 25 * Math.cos(y / 260);

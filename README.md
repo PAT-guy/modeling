@@ -2,7 +2,7 @@
 
 Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucune donnée envoyée.
 
-**[Ouvrir l'outil](https://pat-guy.github.io/modeling/)** — puis choisis une des cinq scènes.
+**[Ouvrir l'outil](https://pat-guy.github.io/modeling/)** — puis choisis une des sept scènes.
 
 ![Anticlinal pétrolier](docs/vue-3d.png)
 
@@ -13,7 +13,7 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 ## Ce qu'il fait
 
 - **Import** : CSV, Excel (`.xls`), LAS 2.0, collage depuis Excel, relevés de déviation
-- **Structure** : couches et couvertures, failles verticales à rejet variable, puits déviés et horizontaux, corps minéralisés (blocs ou isosurface)
+- **Structure** : couches et couvertures, failles verticales à rejet variable, puits déviés et horizontaux, corps minéralisés : amas, filon ou cheminée, décalés par les failles, avec un type proposé d'après des forages cachés
 - **Coupe 3D** : bloc tranché à l'angle voulu, faces pleines et nom de chaque couche
 - **Interpolation** : 13 méthodes, dont IDW, krigeage ordinaire, krigeage bayésien empirique et RBF
 - **Analyse** : coupe entre puits, isobathes, corrélation de puits, volumes et fourchettes P90–P50–P10
@@ -34,11 +34,12 @@ Modélisation géologique 3D dans un seul fichier HTML : rien à installer, aucu
 - Failles verticales uniquement, sans pendage.
 - Porosité et teneur sont des moyennes par couche ou par corps, pas un champ 3D.
 - La fourchette d'un corps minéralisé vient d'un rééchantillonnage des puits ; elle n'inclut ni l'erreur d'analyse ni celle de densité.
+- Filon et cheminée supposent un seul corps simple : ni ramification, ni pli en S. Les failles sont verticales, à rejet vertical.
 - Outil d'étude : ne convient pas à une déclaration officielle de réserves ou de ressources.
 
 ## Tests
 
 ```
 npm i playwright && npx playwright install chromium
-node tests/smoke.js
+node tests/smoke.js & node tests/exploitation.js & wait
 ```
